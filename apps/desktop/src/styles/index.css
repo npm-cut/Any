@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+/* Colores del diseno: azul acero y crema */
+@theme {
+  --color-acero-500: #4682b4;
+  --color-acero-600: #3a6d99;
+  --color-acero-700: #2d5273;
+  --color-acero-800: #24435f;
+  --color-acero-900: #1b3550;
+  --color-acero-950: #14283a;
+  --color-crema: #fff4dc;
+  --color-crema-2: #cfc3a8;
+  --color-peligro: #b3443c;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
