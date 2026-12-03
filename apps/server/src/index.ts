@@ -12,7 +12,7 @@ app.get('/health', async () => 'ok')
 
 // Tiempo real (etapa 1): por ahora solo devuelve lo que recibe
 app.get('/ws', { websocket: true }, (socket) => {
-  socket.on('message', (data) => socket.send(data.toString()))
+  socket.on('message', (data: unknown) => socket.send(String(data)))
 })
 
 const port = Number(process.env.PORT ?? 3000)
