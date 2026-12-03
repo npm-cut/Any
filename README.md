@@ -2,27 +2,52 @@
 
 App de escritorio de comunicación: salas con chat, notas de voz, llamadas de voz y video, perfiles y publicaciones.
 
-## Requisitos
-Git, Node.js (LTS), pnpm (`npm install -g pnpm`), Docker Desktop y Visual Studio Code.
+## Estado
+- Etapa 0 (base del proyecto): lista.
+- Etapa 1 (cuentas, salas y chat en tiempo real): lista.
+- Etapa 2 (perfiles y publicaciones): pendiente.
+
+## Qué instalar (Windows)
+1. **Git** y **Visual Studio Code** (con las extensiones recomendadas del proyecto).
+2. **Node.js LTS** (22 o superior en LTS; evita las versiones "Current", pueden fallar con Electron).
+3. **pnpm**: `npm install -g pnpm`
+4. **PostgreSQL 16 o superior**. Anota la contraseña del usuario `postgres`.
+
+Docker es opcional: `infra/docker-compose.yml` levanta PostgreSQL, Redis, MinIO y LiveKit, pero hasta la etapa 2 solo hace falta PostgreSQL.
+
+## Primera vez
+1. Crear la base de datos. En una terminal (ajusta la ruta a tu versión de PostgreSQL):
+   ```
+   "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres
+   CREATE USER tuapp WITH PASSWORD 'tuapp' CREATEDB;
+   CREATE DATABASE tuapp OWNER tuapp;
+   \q
+   ```
+2. En la carpeta del proyecto:
+   ```
+   pnpm install
+   pnpm approve-builds
+   copy .env.example .env
+   pnpm --filter server db:migrate
+   ```
+   `pnpm approve-builds`: marca todos los paquetes de la lista (Electron, Prisma, esbuild).
 
 ## Arrancar
-```bash
-pnpm install
-cp .env.example .env        # en PowerShell: copy .env.example .env
-docker compose -f infra/docker-compose.yml up -d
-pnpm --filter server db:migrate
+```
 pnpm dev
 ```
 Se abre la ventana de la app y `http://localhost:3000/health` responde `ok`.
+Prueba rápida del servidor (con `pnpm dev` corriendo): `pnpm --filter server smoke`.
+
+## Problemas conocidos
+- **"Electron failed to install correctly"**: la descarga de Electron quedó incompleta. Borra `node_modules\.pnpm\electron@*\node_modules\electron\dist`, descomprime a mano el zip que está en `%LOCALAPPDATA%\electron\Cache` dentro de `dist`, y crea `path.txt` con el texto `electron.exe`.
+- **`prisma migrate dev` dice "permission denied to create database"**: al usuario `tuapp` le falta `CREATEDB` (`ALTER USER tuapp CREATEDB;`).
 
 ## Estructura
 - `apps/desktop`: cliente (Electron + React + Tailwind)
 - `apps/server`: API y tiempo real (Fastify + Prisma)
 - `packages/shared`: tipos y validaciones compartidas
-- `infra`: Docker Compose (Postgres, Redis, MinIO, LiveKit)
+- `infra`: Docker Compose (opcional)
 - `docs`: contrato de API y decisiones
 
-## Reglas del equipo
-- `main` no se toca directo: una rama por tarea y pull request revisado por la otra persona.
-- El archivo `.env` nunca se sube; solo `.env.example`.
-- Antes de una función nueva, definan endpoint y tipos en `packages/shared`.
+Reglas de trabajo en equipo: ver `CONTRIBUTING.md`.
