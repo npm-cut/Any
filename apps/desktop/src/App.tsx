@@ -1,24 +1,34 @@
 import { useEffect, useState } from 'react'
-
-const API_URL = 'http://localhost:3000'
+import { api, getToken, setToken } from './lib/api'
+import type { User } from './lib/types'
+import AuthScreen from './features/auth/AuthScreen'
+import ChatScreen from './features/chat/ChatScreen'
 
 export default function App() {
-  const [estado, setEstado] = useState('comprobando...')
+  const [user, setUser] = useState<User | null>(null)
+  const [booting, setBooting] = useState(() => getToken() !== null)
 
+  // Si ya hay una sesion guardada, se recupera al abrir la app
   useEffect(() => {
-    fetch(`${API_URL}/health`)
-      .then((r) => r.text())
-      .then((t) => setEstado(t))
-      .catch(() => setEstado('sin conexion con el servidor'))
+    if (!getToken()) return
+    api<User>('/me')
+      .then(setUser)
+      .catch(() => setToken(null))
+      .finally(() => setBooting(false))
   }, [])
 
-  return (
-    <main className="min-h-screen bg-acero-900 p-8 text-crema">
-      <h1 className="text-3xl font-bold">Tu App</h1>
-      <p className="mt-2 text-crema-2">Etapa 0: proyecto base funcionando.</p>
-      <div className="mt-6 inline-block rounded-full bg-acero-600 px-5 py-2">
-        Servidor: {estado}
+  function logout() {
+    setToken(null)
+    setUser(null)
+  }
+
+  if (booting) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-acero-900 text-crema-2">
+        Cargando...
       </div>
-    </main>
-  )
+    )
+  }
+
+  return user ? <ChatScreen user={user} onLogout={logout} /> : <AuthScreen onAuth={setUser} />
 }

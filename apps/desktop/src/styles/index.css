@@ -11,9 +11,17 @@
   --color-crema: #fff4dc;
   --color-crema-2: #cfc3a8;
   --color-peligro: #b3443c;
+  --font-display: 'Space Grotesk', sans-serif;
 }
 
 body {
   margin: 0;
   font-family: Inter, system-ui, sans-serif;
+  background: #1b3550;
+  color: #fff4dc;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #cfc3a8;
 }
