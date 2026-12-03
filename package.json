@@ -2,6 +2,7 @@
   "name": "tu-app",
   "private": true,
   "version": "0.1.0",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
     "typecheck": "pnpm -r typecheck",

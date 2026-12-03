@@ -3,7 +3,7 @@
 App de escritorio de comunicación: salas con chat, notas de voz, llamadas de voz y video, perfiles y publicaciones.
 
 ## Requisitos
-Git, Node.js (LTS), pnpm (`corepack enable`), Docker Desktop y Visual Studio Code.
+Git, Node.js (LTS), pnpm (`npm install -g pnpm`), Docker Desktop y Visual Studio Code.
 
 ## Arrancar
 ```bash
