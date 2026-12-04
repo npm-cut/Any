@@ -47,7 +47,7 @@
       {
         "provider": "github",
         "owner": "npm-cut",
-        "repo": "tu-app",
+        "repo": "Any",
         "releaseType": "release"
       }
     ],
