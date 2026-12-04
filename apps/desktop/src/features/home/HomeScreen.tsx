@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Avatar from '../../components/Avatar'
+import PresenceAvatar from '../../components/PresenceAvatar'
 import { api } from '../../lib/api'
 import type { Person, Room, User, View } from '../../lib/types'
 
@@ -9,6 +10,7 @@ type Props = {
   go: (v: View) => void
   onCreate: () => void
   onJoin: () => void
+  online: Set<string>
 }
 
 function greeting(): string {
@@ -19,7 +21,7 @@ function greeting(): string {
   return 'Buenas noches'
 }
 
-export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props) {
+export default function HomeScreen({ user, rooms, go, onCreate, onJoin, online }: Props) {
   const [people, setPeople] = useState<Person[]>([])
 
   useEffect(() => {
@@ -97,20 +99,28 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
             <p className="m-0 text-sm text-crema-2">Aún no hay más personas en la app.</p>
           )}
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 p-0">
-            {people.map((p) => (
-              <li key={p.id}>
-                <button
-                  onClick={() => p.username && go({ name: 'profile', username: p.username })}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-acero-800 p-3 text-left text-crema hover:bg-acero-700"
-                >
-                  <Avatar id={p.id} name={p.displayName} src={p.avatarUrl} size={40} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{p.displayName}</span>
-                    <span className="block truncate text-xs text-crema-2">@{p.username}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {[...people]
+              .sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)))
+              .map((p) => (
+                <li key={p.id}>
+                  <button
+                    onClick={() => p.username && go({ name: 'profile', username: p.username })}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-acero-800 p-3 text-left text-crema hover:bg-acero-700"
+                  >
+                    <PresenceAvatar
+                      id={p.id}
+                      name={p.displayName}
+                      src={p.avatarUrl}
+                      size={40}
+                      online={online.has(p.id)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">{p.displayName}</span>
+                      <span className="block truncate text-xs text-crema-2">@{p.username}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
           </ul>
         </section>
       </div>

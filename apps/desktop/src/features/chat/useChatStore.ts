@@ -26,7 +26,7 @@ export function useChatStore(
     })
   }, [])
 
-  const { connected, send } = useChatSocket(
+  const { connected, send, online } = useChatSocket(
     rooms.map((r) => r.id),
     useCallback(
       (m: ChatMessage) => {
@@ -59,5 +59,5 @@ export function useChatStore(
     }
   }, [])
 
-  return { messages, connected, send, loadHistory }
+  return { messages, connected, send, loadHistory, online }
 }

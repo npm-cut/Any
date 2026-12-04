@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import type { Room, RoomMember, User } from '../lib/types'
-import Avatar from './Avatar'
+import PresenceAvatar from './PresenceAvatar'
 
 type Props = {
   room: Room
@@ -9,6 +9,7 @@ type Props = {
   onClose: () => void
   onUpdated: (room: Room) => void
   onGone: (roomId: string, notice: string) => void
+  online: Set<string>
 }
 
 const inputClass =
@@ -19,7 +20,7 @@ const dangerButton =
   'h-10 cursor-pointer rounded-full border-0 bg-peligro px-5 text-sm font-bold text-crema hover:brightness-110 disabled:opacity-50'
 
 // Opciones de una sala: datos, contrasena, personas, salir y eliminar
-export default function RoomSettings({ room, user, onClose, onUpdated, onGone }: Props) {
+export default function RoomSettings({ room, user, onClose, onUpdated, onGone, online }: Props) {
   const isOwner = room.ownerId === user.id
   const [members, setMembers] = useState<RoomMember[]>([])
   const [name, setName] = useState(room.name)
@@ -168,7 +169,13 @@ export default function RoomSettings({ room, user, onClose, onUpdated, onGone }:
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {members.map((m) => (
               <li key={m.id} className="flex items-center gap-3 rounded-2xl bg-acero-800 p-2 pr-3">
-                <Avatar id={m.id} name={m.displayName} src={m.avatarUrl} size={34} />
+                <PresenceAvatar
+                  id={m.id}
+                  name={m.displayName}
+                  src={m.avatarUrl}
+                  size={34}
+                  online={online.has(m.id)}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">
                     {m.displayName}

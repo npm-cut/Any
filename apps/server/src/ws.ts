@@ -9,6 +9,15 @@ const rooms = new Map<string, Set<WebSocket>>()
 // A que persona pertenece cada socket (para poder sacar a alguien de una sala)
 const owners = new WeakMap<WebSocket, string>()
 
+// Quien esta conectado ahora (una persona puede tener varias ventanas abiertas)
+const sockets = new Set<WebSocket>()
+const online = new Map<string, number>()
+
+function announce(userId: string, isOnline: boolean) {
+  const text = JSON.stringify({ type: 'presence', userId, online: isOnline })
+  for (const s of sockets) if (s.readyState === 1) s.send(text)
+}
+
 // Deja de enviar a esa persona lo que pase en la sala (la expulsaron o salio)
 export function dropUser(roomId: string, userId: string) {
   const set = rooms.get(roomId)
@@ -46,6 +55,12 @@ export default async function wsRoutes(app: FastifyInstance) {
     owners.set(socket, userId)
     const joined = new Set<string>()
 
+    sockets.add(socket)
+    const count = (online.get(userId) ?? 0) + 1
+    online.set(userId, count)
+    sendJson(socket, { type: 'presence-list', userIds: [...online.keys()] })
+    if (count === 1) announce(userId, true)
+
     socket.on('message', async (raw: unknown) => {
       try {
         const parsed = wsClientMessageSchema.safeParse(JSON.parse(String(raw)))
@@ -79,6 +94,12 @@ export default async function wsRoutes(app: FastifyInstance) {
     })
 
     socket.on('close', () => {
+      sockets.delete(socket)
+      const left = (online.get(userId) ?? 1) - 1
+      if (left <= 0) {
+        online.delete(userId)
+        announce(userId, false)
+      } else online.set(userId, left)
       for (const roomId of joined) rooms.get(roomId)?.delete(socket)
     })
   })

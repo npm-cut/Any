@@ -241,6 +241,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
               go={setView}
               onCreate={() => setDialog('create')}
               onJoin={() => setDialog('join')}
+              online={chat.online}
             />
           )}
           {view.name === 'chat' && room && (
@@ -293,6 +294,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
           onUpdated={(updated) =>
             setRooms((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
           }
+          online={chat.online}
           onGone={roomGone}
         />
       )}

@@ -28,6 +28,7 @@ export function useChatSocket(
   const onRoomRef = useRef(onRoomEvent)
   onRoomRef.current = onRoomEvent
   const [connected, setConnected] = useState(false)
+  const [online, setOnline] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     let closed = false
@@ -47,6 +48,18 @@ export function useChatSocket(
           roomId?: string
           by?: CallStarted['by']
           userId?: string
+          userIds?: string[]
+          online?: boolean
+        }
+        if (data.type === 'presence-list' && data.userIds) setOnline(new Set(data.userIds))
+        if (data.type === 'presence' && data.userId) {
+          const id = data.userId
+          setOnline((prev) => {
+            const next = new Set(prev)
+            if (data.online) next.add(id)
+            else next.delete(id)
+            return next
+          })
         }
         if (data.type === 'message' && data.message) onMessageRef.current(data.message)
         if (data.type === 'call-started' && data.roomId && data.by)
@@ -61,6 +74,7 @@ export function useChatSocket(
       }
       ws.onclose = () => {
         setConnected(false)
+        setOnline(new Set())
         if (!closed) timer = setTimeout(connect, 2000)
       }
     }
@@ -89,5 +103,5 @@ export function useChatSocket(
     return true
   }, [])
 
-  return { connected, send }
+  return { connected, send, online }
 }
