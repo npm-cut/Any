@@ -30,8 +30,8 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1040px] flex-wrap items-start gap-6 pb-6">
-        <div className="flex min-w-[320px] flex-[1_1_600px] flex-col gap-5">
+      <div className="mx-auto flex max-w-[1040px] flex-col gap-8 px-2 pb-6 pt-2">
+        <div className="flex flex-col gap-5">
           <div>
             <h1 className="m-0 font-display text-[32px] font-bold tracking-tight">
               {greeting()}, {user.displayName}
@@ -91,19 +91,19 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
           </div>
         </div>
 
-        <aside className="w-full max-w-[300px] flex-none rounded-3xl bg-acero-800 p-5">
-          <h2 className="m-0 mb-3 font-display text-lg font-bold">Personas</h2>
+        <section className="flex flex-col gap-3">
+          <h2 className="m-0 font-display text-xl font-bold">Personas</h2>
           {people.length === 0 && (
             <p className="m-0 text-sm text-crema-2">Aún no hay más personas en la app.</p>
           )}
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 p-0">
             {people.map((p) => (
               <li key={p.id}>
                 <button
                   onClick={() => p.username && go({ name: 'profile', username: p.username })}
-                  className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent p-2 text-left text-crema hover:bg-acero-700"
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-acero-800 p-3 text-left text-crema hover:bg-acero-700"
                 >
-                  <Avatar id={p.id} name={p.displayName} src={p.avatarUrl} size={36} />
+                  <Avatar id={p.id} name={p.displayName} src={p.avatarUrl} size={40} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{p.displayName}</span>
                     <span className="block truncate text-xs text-crema-2">@{p.username}</span>
@@ -112,7 +112,7 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
               </li>
             ))}
           </ul>
-        </aside>
+        </section>
       </div>
     </div>
   )

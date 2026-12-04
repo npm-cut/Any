@@ -11,7 +11,7 @@ import EditProfileScreen from './features/profile/EditProfileScreen'
 import CallView from './features/call/CallView'
 import RoomDialog from './components/RoomDialog'
 import RoomSettings from './components/RoomSettings'
-import TopBar from './components/TopBar'
+import Sidebar from './components/Sidebar'
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -126,8 +126,8 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
   const room = view.name === 'chat' ? rooms.find((r) => r.id === view.roomId) : undefined
 
   return (
-    <div className="flex h-screen flex-col gap-4 bg-acero-900 p-4 text-[15px] leading-snug">
-      <TopBar
+    <div className="flex h-screen gap-4 bg-acero-900 p-4 text-[15px] leading-snug">
+      <Sidebar
         user={user}
         view={view}
         rooms={rooms}
@@ -138,103 +138,105 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         onLogout={onLogout}
       />
 
-      {error && (
-        <div className="flex items-center justify-between rounded-2xl bg-peligro/25 px-4 py-2.5 text-sm">
-          {error}
-          <button
-            onClick={() => setError('')}
-            className="cursor-pointer border-0 bg-transparent text-crema"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <main className="flex min-w-0 flex-1 flex-col gap-4">
+        {error && (
+          <div className="flex items-center justify-between rounded-2xl bg-peligro/25 px-4 py-2.5 text-sm">
+            {error}
+            <button
+              onClick={() => setError('')}
+              className="cursor-pointer border-0 bg-transparent text-crema"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
-      {notice && (
-        <div className="flex items-center justify-between rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
-          {notice}
-          <button
-            onClick={() => setNotice('')}
-            className="cursor-pointer border-0 bg-transparent text-crema"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+        {notice && (
+          <div className="flex items-center justify-between rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
+            {notice}
+            <button
+              onClick={() => setNotice('')}
+              className="cursor-pointer border-0 bg-transparent text-crema"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
-      {incoming && (
-        <div className="flex items-center gap-3 rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
-          <span className="flex-1">
-            📞 {incoming.name} inició una llamada en{' '}
-            {rooms.find((r) => r.id === incoming.roomId)?.name ?? 'una sala'}
-          </span>
-          <button
-            onClick={() => startCall(incoming.roomId, false)}
-            className="h-9 cursor-pointer rounded-full border-0 bg-[#7FC8A0] px-5 font-bold text-[#0B141D] hover:brightness-110"
-          >
-            Unirme
-          </button>
-          <button
-            onClick={() => setIncoming(null)}
-            className="h-9 cursor-pointer rounded-full border-0 bg-acero-700 px-4 font-semibold text-crema hover:brightness-110"
-          >
-            Ignorar
-          </button>
-        </div>
-      )}
+        {incoming && (
+          <div className="flex items-center gap-3 rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
+            <span className="flex-1">
+              📞 {incoming.name} inició una llamada en{' '}
+              {rooms.find((r) => r.id === incoming.roomId)?.name ?? 'una sala'}
+            </span>
+            <button
+              onClick={() => startCall(incoming.roomId, false)}
+              className="h-9 cursor-pointer rounded-full border-0 bg-[#7FC8A0] px-5 font-bold text-[#0B141D] hover:brightness-110"
+            >
+              Unirme
+            </button>
+            <button
+              onClick={() => setIncoming(null)}
+              className="h-9 cursor-pointer rounded-full border-0 bg-acero-700 px-4 font-semibold text-crema hover:brightness-110"
+            >
+              Ignorar
+            </button>
+          </div>
+        )}
 
-      <div
-        key={view.name === 'chat' ? `chat-${view.roomId}` : view.name}
-        className="flex min-h-0 flex-1 flex-col gap-4"
-      >
-        {view.name === 'home' && (
-          <HomeScreen
+        <div
+          key={view.name === 'chat' ? `chat-${view.roomId}` : view.name}
+          className="flex min-h-0 flex-1 flex-col gap-4"
+        >
+          {view.name === 'home' && (
+            <HomeScreen
+              user={user}
+              rooms={rooms}
+              go={setView}
+              onCreate={() => setDialog('create')}
+              onJoin={() => setDialog('join')}
+            />
+          )}
+          {view.name === 'chat' && room && (
+            <ChatScreen
+              key={room.id}
+              user={user}
+              room={room}
+              messages={chat.messages[room.id] ?? []}
+              loadHistory={chat.loadHistory}
+              send={chat.send}
+              inCall={call?.roomId === room.id}
+              onCall={() => startCall(room.id, true)}
+              onOptions={() => setSettingsOpen(true)}
+            />
+          )}
+          {view.name === 'chat' && !room && (
+            <div className="m-auto text-crema-2">Esa sala ya no está disponible.</div>
+          )}
+          {view.name === 'feed' && <FeedScreen user={user} go={setView} />}
+          {view.name === 'profile' && (
+            <ProfileScreen key={view.username} username={view.username} go={setView} />
+          )}
+          {view.name === 'edit' && (
+            <EditProfileScreen user={user} onSaved={onUserChange} go={setView} />
+          )}
+        </div>
+
+        {call && callRoom && (
+          <CallView
+            key={call.roomId}
+            roomId={call.roomId}
+            roomName={callRoom.name}
             user={user}
-            rooms={rooms}
-            go={setView}
-            onCreate={() => setDialog('create')}
-            onJoin={() => setDialog('join')}
+            announce={call.announce}
+            hidden={view.name !== 'call'}
+            onLeave={() => {
+              setCall(null)
+              setView((v) => (v.name === 'call' ? { name: 'home' } : v))
+            }}
           />
         )}
-        {view.name === 'chat' && room && (
-          <ChatScreen
-            key={room.id}
-            user={user}
-            room={room}
-            messages={chat.messages[room.id] ?? []}
-            loadHistory={chat.loadHistory}
-            send={chat.send}
-            inCall={call?.roomId === room.id}
-            onCall={() => startCall(room.id, true)}
-            onOptions={() => setSettingsOpen(true)}
-          />
-        )}
-        {view.name === 'chat' && !room && (
-          <div className="m-auto text-crema-2">Esa sala ya no está disponible.</div>
-        )}
-        {view.name === 'feed' && <FeedScreen user={user} go={setView} />}
-        {view.name === 'profile' && (
-          <ProfileScreen key={view.username} username={view.username} go={setView} />
-        )}
-        {view.name === 'edit' && (
-          <EditProfileScreen user={user} onSaved={onUserChange} go={setView} />
-        )}
-      </div>
-
-      {call && callRoom && (
-        <CallView
-          key={call.roomId}
-          roomId={call.roomId}
-          roomName={callRoom.name}
-          user={user}
-          announce={call.announce}
-          hidden={view.name !== 'call'}
-          onLeave={() => {
-            setCall(null)
-            setView((v) => (v.name === 'call' ? { name: 'home' } : v))
-          }}
-        />
-      )}
+      </main>
 
       {settingsOpen && room && (
         <RoomSettings
