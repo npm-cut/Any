@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Avatar from '../../components/Avatar'
-import { api } from '../../lib/api'
+import { api, fileUrl } from '../../lib/api'
 import { monthYear } from '../../lib/time'
 import type { Post, ProfileResponse, View } from '../../lib/types'
 import PostCard from '../feed/PostCard'
@@ -67,17 +67,27 @@ export default function ProfileScreen({ username, go }: Props) {
             <section className="overflow-hidden rounded-[26px] bg-acero-800">
               <div
                 className="relative h-[200px] overflow-hidden"
-                style={{ background: u.bannerColor }}
+                style={
+                  u.bannerUrl
+                    ? {
+                        background: `${u.bannerColor} center / cover url("${fileUrl(u.bannerUrl)}")`,
+                      }
+                    : { background: u.bannerColor }
+                }
                 role="img"
                 aria-label="Portada del perfil"
               >
-                <span className="absolute -left-12 -top-14 h-60 w-60 rounded-full bg-white/10" />
-                <span className="absolute -top-8 right-20 h-48 w-48 rounded-full bg-black/10" />
+                {!u.bannerUrl && (
+                  <>
+                    <span className="absolute -left-12 -top-14 h-60 w-60 rounded-full bg-white/10" />
+                    <span className="absolute -top-8 right-20 h-48 w-48 rounded-full bg-black/10" />
+                  </>
+                )}
               </div>
               <div className="px-8 pb-7">
                 <div className="flex flex-wrap items-end gap-3">
                   <span className="relative -mt-16 rounded-full ring-[6px] ring-acero-800">
-                    <Avatar id={u.id} name={u.displayName} size={128} />
+                    <Avatar id={u.id} name={u.displayName} src={u.avatarUrl} size={128} />
                   </span>
                   <span className="flex-1" />
                   {data.isMe ? (

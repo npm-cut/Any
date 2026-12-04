@@ -13,6 +13,7 @@
   "dependencies": {
     "@fastify/cors": "^10.0.0",
     "@fastify/jwt": "^9.0.0",
+    "@fastify/multipart": "^10.1.9",
     "@fastify/websocket": "^11.0.0",
     "@prisma/client": "^6.0.0",
     "@tu-app/shared": "workspace:*",

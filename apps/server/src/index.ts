@@ -2,10 +2,13 @@ import Fastify, { type FastifyError } from 'fastify'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import websocket from '@fastify/websocket'
+import multipart from '@fastify/multipart'
 import authRoutes from './routes/auth.js'
 import roomRoutes from './routes/rooms.js'
 import userRoutes from './routes/users.js'
 import postRoutes from './routes/posts.js'
+import fileRoutes from './routes/files.js'
+import { ensureStorage } from './storage.js'
 import wsRoutes from './ws.js'
 
 const secret = process.env.JWT_SECRET
@@ -30,11 +33,15 @@ app.setErrorHandler((err: FastifyError, req, reply) => {
   return reply.code(status).send({ error: err.message })
 })
 
+await app.register(multipart, { limits: { files: 1 } })
 await app.register(authRoutes)
 await app.register(roomRoutes)
 await app.register(userRoutes)
 await app.register(postRoutes)
+await app.register(fileRoutes)
 await app.register(wsRoutes)
+
+await ensureStorage()
 
 const port = Number(process.env.PORT ?? 3000)
 await app.listen({ port, host: '0.0.0.0' })

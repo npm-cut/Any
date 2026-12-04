@@ -54,7 +54,7 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
                   <div className="flex -space-x-2">
                     {r.members.map((m) => (
                       <span key={m.id} className="rounded-full ring-2 ring-acero-800">
-                        <Avatar id={m.id} name={m.displayName} size={28} />
+                        <Avatar id={m.id} name={m.displayName} src={m.avatarUrl} size={28} />
                       </span>
                     ))}
                   </div>
@@ -100,7 +100,7 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
                   onClick={() => p.username && go({ name: 'profile', username: p.username })}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent p-2 text-left text-crema hover:bg-acero-700"
                 >
-                  <Avatar id={p.id} name={p.displayName} size={36} />
+                  <Avatar id={p.id} name={p.displayName} src={p.avatarUrl} size={36} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{p.displayName}</span>
                     <span className="block truncate text-xs text-crema-2">@{p.username}</span>

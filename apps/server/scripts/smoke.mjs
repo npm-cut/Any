@@ -138,4 +138,72 @@ if (salas[0].memberCount !== 1 || salas[0].members.length !== 1)
   throw new Error('La sala no trae sus miembros')
 console.log('15. Salas con miembros OK')
 
+// --- Etapa 4: archivos ---
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+  'base64',
+)
+async function subir(path, blob, nombre, tk) {
+  const form = new FormData()
+  form.append('file', blob, nombre)
+  const res = await fetch(API + path, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + tk },
+    body: form,
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(`${path} -> ${res.status} ${JSON.stringify(json)}`)
+  return json
+}
+
+const foto = await subir('/me/avatar', new Blob([PNG], { type: 'image/png' }), 'foto.png', token)
+const descarga = await fetch(`${API}/files/${foto.avatarUrl}?token=${token}`)
+if (descarga.status !== 200 || descarga.headers.get('content-type') !== 'image/png')
+  throw new Error('No se pudo descargar la foto de perfil')
+console.log('16. Foto de perfil subida y descargada OK')
+
+const sinToken = await fetch(`${API}/files/${foto.avatarUrl}`)
+if (sinToken.status !== 401)
+  throw new Error('Un archivo sin token deberia dar 401 y dio ' + sinToken.status)
+console.log('17. Archivos protegidos con token OK')
+
+const malFormato = await fetch(API + '/me/avatar', {
+  method: 'POST',
+  headers: { Authorization: 'Bearer ' + token },
+  body: (() => {
+    const f = new FormData()
+    f.append('file', new Blob(['hola'], { type: 'text/plain' }), 'a.txt')
+    return f
+  })(),
+})
+if (malFormato.status !== 415)
+  throw new Error('Deberia rechazar un .txt como foto y dio ' + malFormato.status)
+console.log('18. Formato de imagen validado OK')
+
+const nota = await subir(
+  `/rooms/${room.id}/voice-note?durationS=3`,
+  new Blob([Buffer.alloc(2048, 1)], { type: 'audio/webm;codecs=opus' }),
+  'nota.webm',
+  token,
+)
+if (nota.type !== 'VOICE' || nota.durationS !== 3 || !nota.mediaUrl)
+  throw new Error('La nota de voz no se guardo bien')
+const rango = await fetch(`${API}/files/${nota.mediaUrl}?token=${token}`, {
+  headers: { Range: 'bytes=0-9' },
+})
+if (rango.status !== 206)
+  throw new Error('El audio deberia aceptar rangos (206) y dio ' + rango.status)
+const hist2 = await api(`/rooms/${room.id}/messages`, undefined, token)
+if (!hist2.some((m) => m.id === nota.id && m.type === 'VOICE'))
+  throw new Error('La nota no aparece en el historial')
+console.log('19. Nota de voz guardada, con rangos y en el historial OK')
+
+const quitarRes = await fetch(API + '/me/avatar', {
+  method: 'DELETE',
+  headers: { Authorization: 'Bearer ' + token },
+})
+const quitar = await quitarRes.json()
+if (quitar.avatarUrl !== null) throw new Error('No se pudo quitar la foto')
+console.log('20. Quitar foto OK')
+
 console.log('\nTodo funciona.')

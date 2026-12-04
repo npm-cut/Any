@@ -72,7 +72,7 @@ export default function TopBar({ user, view, rooms, connected, go, onNewRoom, on
         aria-label="Mi perfil"
         className="flex-none cursor-pointer rounded-full border-0 bg-transparent p-0"
       >
-        <Avatar id={user.id} name={user.displayName} size={44} />
+        <Avatar id={user.id} name={user.displayName} src={user.avatarUrl} size={44} />
       </button>
     </header>
   )

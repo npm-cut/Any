@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import Avatar from '../../components/Avatar'
+import { upload } from '../../lib/api'
 import type { ChatMessage, Room, User } from '../../lib/types'
+import VoicePlayer, { formatClock } from './VoicePlayer'
+import { MAX_VOICE_SECONDS, useVoiceRecorder } from './useVoiceRecorder'
 
 type Props = {
   user: User
@@ -19,6 +22,8 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
   const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const scrolled = useRef(false)
+  const voice = useVoiceRecorder()
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     loadHistory(room.id).catch((e: Error) => setError(e.message))
@@ -43,6 +48,43 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
     }
   }
 
+  async function startRecording() {
+    setError('')
+    try {
+      await voice.start()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo iniciar la grabación.')
+    }
+  }
+
+  async function sendRecording() {
+    const clip = await voice.stop()
+    if (!clip) return
+    setSending(true)
+    try {
+      // El servidor guarda el audio y lo reenvia a la sala (llega por el WebSocket)
+      await upload(`/rooms/${room.id}/voice-note?durationS=${clip.seconds}`, clip.blob, 'nota.webm')
+      setError('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo enviar la nota de voz')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  // Al llegar al maximo se envia sola
+  useEffect(() => {
+    if (voice.recording && voice.seconds >= MAX_VOICE_SECONDS) void sendRecording()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice.seconds, voice.recording])
+
+  const body = (m: ChatMessage) =>
+    m.type === 'VOICE' && m.mediaUrl ? (
+      <VoicePlayer mediaKey={m.mediaUrl} durationS={m.durationS} />
+    ) : (
+      m.body
+    )
+
   return (
     <section className="flex min-h-0 flex-1 flex-col rounded-[26px] bg-acero-800">
       <div className="flex items-center gap-4 px-7 pb-3.5 pt-[22px]">
@@ -58,7 +100,7 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
         <div className="flex -space-x-2">
           {room.members.map((m) => (
             <span key={m.id} className="rounded-full ring-2 ring-acero-800" title={m.displayName}>
-              <Avatar id={m.id} name={m.displayName} size={32} />
+              <Avatar id={m.id} name={m.displayName} src={m.avatarUrl} size={32} />
             </span>
           ))}
         </div>
@@ -78,19 +120,19 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
                   Tú · {time(m.createdAt)}
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-acero-600 px-4 py-3 text-left">
-                  {m.body}
+                  {body(m)}
                 </div>
               </div>
             </div>
           ) : (
             <div key={m.id} className="flex max-w-[78%] items-end gap-3">
-              <Avatar id={m.sender.id} name={m.sender.displayName} />
+              <Avatar id={m.sender.id} name={m.sender.displayName} src={m.sender.avatarUrl} />
               <div>
                 <div className="mb-1 ml-1 text-[13px] font-semibold text-crema-2">
                   {m.sender.displayName} · {time(m.createdAt)}
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[6px_20px_20px_20px] bg-acero-700 px-4 py-3">
-                  {m.body}
+                  {body(m)}
                 </div>
               </div>
             </div>
@@ -102,23 +144,57 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
       {error && (
         <div className="mx-7 mb-1 rounded-2xl bg-peligro/25 px-4 py-2 text-sm">{error}</div>
       )}
-      <form onSubmit={submit} className="flex items-center gap-3 px-7 pb-6 pt-2">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={`Escribe en ${room.name}...`}
-          maxLength={2000}
-          autoFocus
-          className="h-[52px] flex-1 rounded-full border-0 bg-acero-700 px-6 text-[15px] text-crema outline-none focus:ring-2 focus:ring-acero-500"
-        />
-        <button
-          type="submit"
-          disabled={!draft.trim()}
-          className="h-[52px] cursor-pointer rounded-full border-0 bg-acero-500 px-7 text-[15px] font-bold text-[#0B141D] hover:brightness-110 disabled:opacity-50"
-        >
-          Enviar
-        </button>
-      </form>
+      {voice.recording ? (
+        <div className="flex items-center gap-3 px-7 pb-6 pt-2">
+          <div className="flex h-[52px] flex-1 items-center gap-3 rounded-full bg-acero-700 px-6">
+            <span className="h-3 w-3 animate-pulse rounded-full bg-peligro" />
+            <span className="font-semibold">Grabando {formatClock(voice.seconds)}</span>
+            <span className="text-sm text-crema-2">máx. {formatClock(MAX_VOICE_SECONDS)}</span>
+          </div>
+          <button
+            type="button"
+            onClick={voice.cancel}
+            className="h-[52px] cursor-pointer rounded-full border-0 bg-acero-700 px-6 text-[15px] font-semibold text-crema hover:brightness-110"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={sendRecording}
+            className="h-[52px] cursor-pointer rounded-full border-0 bg-acero-500 px-7 text-[15px] font-bold text-[#0B141D] hover:brightness-110"
+          >
+            Enviar
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="flex items-center gap-3 px-7 pb-6 pt-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={sending ? 'Enviando nota de voz...' : `Escribe en ${room.name}...`}
+            maxLength={2000}
+            autoFocus
+            className="h-[52px] flex-1 rounded-full border-0 bg-acero-700 px-6 text-[15px] text-crema outline-none focus:ring-2 focus:ring-acero-500"
+          />
+          <button
+            type="button"
+            onClick={startRecording}
+            disabled={sending}
+            aria-label="Grabar nota de voz"
+            title="Grabar nota de voz"
+            className="h-[52px] w-[52px] cursor-pointer rounded-full border-0 bg-acero-700 text-xl hover:brightness-110 disabled:opacity-50"
+          >
+            🎤
+          </button>
+          <button
+            type="submit"
+            disabled={!draft.trim()}
+            className="h-[52px] cursor-pointer rounded-full border-0 bg-acero-500 px-7 text-[15px] font-bold text-[#0B141D] hover:brightness-110 disabled:opacity-50"
+          >
+            Enviar
+          </button>
+        </form>
+      )}
     </section>
   )
 }

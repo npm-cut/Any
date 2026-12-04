@@ -16,7 +16,12 @@ export default function PostCard({ post, onLike, onOpenProfile }: Props) {
         aria-label={`Perfil de ${post.author.displayName}`}
         className="h-fit cursor-pointer border-0 bg-transparent p-0"
       >
-        <Avatar id={post.author.id} name={post.author.displayName} size={48} />
+        <Avatar
+          id={post.author.id}
+          name={post.author.displayName}
+          src={post.author.avatarUrl}
+          size={48}
+        />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">

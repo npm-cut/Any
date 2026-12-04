@@ -8,7 +8,8 @@ App de escritorio de comunicación: salas con chat, notas de voz, llamadas de vo
 - Etapa 1 (cuentas, salas y chat en tiempo real): lista.
 - Etapa 2 (perfiles y publicaciones): lista.
 - Pulido de la etapa 1 y 2 (pantalla de inicio, barra única, validaciones): listo.
-- Etapa 3 (llamadas) y etapa 4 (notas de voz y fotos): pendientes.
+- Etapa 4 (fotos de perfil y portada, notas de voz): lista.
+- Etapa 3 (llamadas de voz y video): pendiente.
 
 ## Qué instalar (Windows)
 
@@ -17,7 +18,9 @@ App de escritorio de comunicación: salas con chat, notas de voz, llamadas de vo
 3. **pnpm**: `npm install -g pnpm`
 4. **PostgreSQL 16 o superior**. Anota la contraseña del usuario `postgres`.
 
-Docker es opcional: `infra/docker-compose.yml` levanta PostgreSQL, Redis, MinIO y LiveKit, pero hasta la etapa 2 solo hace falta PostgreSQL.
+Las fotos y notas de voz se guardan en la carpeta `apps/server/uploads` (no se sube a Git; cambia el lugar con `UPLOAD_DIR` en `.env`). No hace falta instalar nada más.
+
+Docker es opcional: `infra/docker-compose.yml` levanta PostgreSQL, Redis, MinIO y LiveKit, pero por ahora solo hace falta PostgreSQL.
 
 ## Primera vez
 

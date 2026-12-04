@@ -43,7 +43,15 @@ Los tipos y validaciones viven en `packages/shared` (zod). Todas las rutas, salv
 | POST   | `/posts`                 | `{ body, replyToId? }` (máx. 280 caracteres)                                            |
 | POST   | `/posts/:id/like`        | Me gusta / quitar (alterna)                                                             |
 
+## Archivos (se guardan en `apps/server/uploads`)
+
+| Método | Ruta                                | Descripción                                                                                                                                             |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/me/avatar`, `/me/banner`          | `multipart/form-data`, campo `file` (PNG, JPG, WebP o GIF, máx. 5 MB) → `{ avatarUrl }` / `{ bannerUrl }` (clave del archivo)                           |
+| DELETE | `/me/avatar`, `/me/banner`          | Quita la foto                                                                                                                                           |
+| POST   | `/rooms/:id/voice-note?durationS=N` | `multipart/form-data`, campo `file` (audio, máx. 10 MB, 5 min). Crea un mensaje `VOICE` con `mediaUrl` y `durationS` y lo envía a la sala por WebSocket |
+| GET    | `/files/<clave>`                    | Descarga (acepta rangos). Pide el token en `Authorization` o en `?token=` (para `<img>` y `<audio>`)                                                    |
+
 ## Pendiente
 
 - Etapa 3 (llamadas): `POST /rooms/:id/call-token`
-- Etapa 4 (archivos): `POST /me/avatar`, `POST /me/banner`, `POST /rooms/:id/voice-note`

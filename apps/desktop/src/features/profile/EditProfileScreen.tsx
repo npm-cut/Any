@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Avatar from '../../components/Avatar'
-import { api } from '../../lib/api'
+import { ApiError, api, fileUrl, upload } from '../../lib/api'
 import type { User, View } from '../../lib/types'
 
 type Props = {
@@ -24,6 +24,53 @@ export default function EditProfileScreen({ user, onSaved, go }: Props) {
   const [bannerColor, setBannerColor] = useState(user.bannerColor)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState<'' | 'avatar' | 'banner'>('')
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl)
+  const [bannerUrl, setBannerUrl] = useState(user.bannerUrl)
+
+  // Las fotos se suben al elegirlas (no esperan a "Guardar cambios")
+  async function pickPhoto(kind: 'avatar' | 'banner', file: File | undefined) {
+    if (!file) return
+    setError('')
+    setPhotoBusy(kind)
+    try {
+      const res = await upload<{ avatarUrl?: string; bannerUrl?: string }>(
+        `/me/${kind}`,
+        file,
+        file.name,
+      )
+      if (kind === 'avatar') {
+        setAvatarUrl(res.avatarUrl ?? null)
+        onSaved({ ...user, avatarUrl: res.avatarUrl ?? null })
+      } else {
+        setBannerUrl(res.bannerUrl ?? null)
+        onSaved({ ...user, bannerUrl: res.bannerUrl ?? null })
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No se pudo subir la imagen')
+    } finally {
+      setPhotoBusy('')
+    }
+  }
+
+  async function removePhoto(kind: 'avatar' | 'banner') {
+    setError('')
+    setPhotoBusy(kind)
+    try {
+      await api(`/me/${kind}`, { method: 'DELETE' })
+      if (kind === 'avatar') {
+        setAvatarUrl(null)
+        onSaved({ ...user, avatarUrl: null })
+      } else {
+        setBannerUrl(null)
+        onSaved({ ...user, bannerUrl: null })
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'No se pudo quitar la imagen')
+    } finally {
+      setPhotoBusy('')
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -75,9 +122,50 @@ export default function EditProfileScreen({ user, onSaved, go }: Props) {
                 />
               ))}
             </div>
-            <div className="mt-2 text-xs text-crema-2">
-              Subir foto de portada y de perfil llegará con la etapa de archivos.
+          </div>
+
+          <div>
+            <div className="mb-2 text-[13px] font-semibold text-[#E6DBC3]">Fotos</div>
+            <div className="flex flex-wrap gap-3">
+              {(['avatar', 'banner'] as const).map((kind) => {
+                const has = kind === 'avatar' ? avatarUrl : bannerUrl
+                return (
+                  <div key={kind} className="flex items-center gap-2">
+                    <label
+                      className={`flex h-10 cursor-pointer items-center rounded-full bg-acero-700 px-5 text-sm font-semibold text-crema hover:brightness-110 ${
+                        photoBusy ? 'pointer-events-none opacity-60' : ''
+                      }`}
+                    >
+                      {photoBusy === kind
+                        ? 'Subiendo...'
+                        : kind === 'avatar'
+                          ? 'Foto de perfil'
+                          : 'Foto de portada'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={(e) => {
+                          void pickPhoto(kind, e.target.files?.[0])
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {has && (
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(kind)}
+                        disabled={!!photoBusy}
+                        className="h-10 cursor-pointer rounded-full border border-acero-500 bg-transparent px-4 text-sm text-crema disabled:opacity-60"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
             </div>
+            <div className="mt-2 text-xs text-crema-2">PNG, JPG, WebP o GIF, hasta 5 MB.</div>
           </div>
 
           <label className="flex flex-col gap-2 text-[13px] font-semibold text-[#E6DBC3]">
@@ -162,10 +250,22 @@ export default function EditProfileScreen({ user, onSaved, go }: Props) {
         <aside className="w-full max-w-[360px] flex-none">
           <div className="mb-2 text-[13px] font-semibold text-crema-2">Así te verán los demás</div>
           <div className="overflow-hidden rounded-3xl bg-acero-800">
-            <div className="h-[110px]" style={{ background: bannerColor }} />
+            <div
+              className="h-[110px]"
+              style={{
+                background: bannerUrl
+                  ? `${bannerColor} center / cover url("${fileUrl(bannerUrl)}")`
+                  : bannerColor,
+              }}
+            />
             <div className="px-5 pb-5">
               <span className="relative -mt-10 inline-block rounded-full ring-4 ring-acero-800">
-                <Avatar id={user.id} name={displayName || user.displayName} size={76} />
+                <Avatar
+                  id={user.id}
+                  name={displayName || user.displayName}
+                  src={avatarUrl}
+                  size={76}
+                />
               </span>
               <div className="mt-2 font-display text-xl font-bold">{displayName || '—'}</div>
               <div className="text-sm text-crema-2">@{username || '—'}</div>

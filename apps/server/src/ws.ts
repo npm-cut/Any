@@ -6,7 +6,7 @@ import { prisma } from './db.js'
 // Para cada sala, los sockets conectados que estan escuchando
 const rooms = new Map<string, Set<WebSocket>>()
 
-function broadcast(roomId: string, payload: unknown) {
+export function broadcast(roomId: string, payload: unknown) {
   const text = JSON.stringify(payload)
   for (const s of rooms.get(roomId) ?? []) {
     if (s.readyState === 1) s.send(text)

@@ -44,3 +44,29 @@ export async function api<T>(
   if (!res.ok) throw new ApiError(data.error ?? 'Ocurrio un error', res.status)
   return data as T
 }
+
+// URL de un archivo guardado (foto, portada, nota de voz). Las etiquetas <img> y <audio>
+// no pueden mandar cabeceras, por eso el token va en la direccion.
+export function fileUrl(key: string | null | undefined): string | undefined {
+  if (!key) return undefined
+  return `${API_URL}/files/${key}?token=${encodeURIComponent(getToken() ?? '')}`
+}
+
+// Sube un archivo (campo "file") con multipart/form-data
+export async function upload<T>(path: string, file: Blob, filename: string): Promise<T> {
+  const form = new FormData()
+  form.append('file', file, filename)
+  let res: Response
+  try {
+    res = await fetch(API_URL + path, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken() ?? ''}` },
+      body: form,
+    })
+  } catch {
+    throw new ApiError('No se pudo conectar con el servidor', 0)
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  if (!res.ok) throw new ApiError(data.error ?? 'No se pudo subir el archivo', res.status)
+  return data as T
+}

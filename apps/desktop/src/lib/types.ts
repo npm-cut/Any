@@ -46,6 +46,8 @@ export type ChatMessage = {
   senderId: string
   type: 'TEXT' | 'VOICE' | 'FILE'
   body: string
+  mediaUrl: string | null
+  durationS: number | null
   createdAt: string
   sender: { id: string; username: string; displayName: string; avatarUrl: string | null }
 }

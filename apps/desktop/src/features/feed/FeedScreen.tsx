@@ -95,7 +95,7 @@ export default function FeedScreen({ user, go }: Props) {
           </div>
 
           <form onSubmit={publish} className="flex gap-3.5 rounded-3xl bg-acero-800 p-5">
-            <Avatar id={user.id} name={user.displayName} size={48} />
+            <Avatar id={user.id} name={user.displayName} src={user.avatarUrl} size={48} />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <textarea
                 value={draft}
@@ -143,7 +143,7 @@ export default function FeedScreen({ user, go }: Props) {
             onClick={() => go({ name: 'profile', username: user.username })}
             className="flex cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-crema"
           >
-            <Avatar id={user.id} name={user.displayName} size={52} />
+            <Avatar id={user.id} name={user.displayName} src={user.avatarUrl} size={52} />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg font-bold">
                 {user.displayName}
