@@ -23,6 +23,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter desktop exec vite build
+      - {run: 'gh release create "v0.1.${{ github.run_number }}" --title "0.1.${{ github.run_number }}" --notes "Version automatica"', env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}}
       - run: pnpm --filter desktop exec electron-builder --win --publish always "--config.extraMetadata.version=0.1.${{ github.run_number }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
