@@ -17,6 +17,9 @@ export default function RoomDialog({ initialMode, myRooms, onClose, onDone }: Pr
   const [mode, setMode] = useState(initialMode)
   const [name, setName] = useState('')
   const [topic, setTopic] = useState('')
+  const [password, setPassword] = useState('')
+  const [privName, setPrivName] = useState('')
+  const [privPassword, setPrivPassword] = useState('')
   const [all, setAll] = useState<Room[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,7 +44,11 @@ export default function RoomDialog({ initialMode, myRooms, onClose, onDone }: Pr
     try {
       onDone(
         await api<Room>('/rooms', {
-          body: { name: name.trim(), topic: topic.trim() || undefined },
+          body: {
+            name: name.trim(),
+            topic: topic.trim() || undefined,
+            password: password || undefined,
+          },
         }),
       )
     } catch (err) {
@@ -56,6 +63,22 @@ export default function RoomDialog({ initialMode, myRooms, onClose, onDone }: Pr
       onDone(await api<Room>(`/rooms/${room.id}/join`, { body: {} }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo entrar a la sala')
+    }
+  }
+
+  async function joinPrivate(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      onDone(
+        await api<Room>('/rooms/join-private', {
+          body: { name: privName.trim(), password: privPassword },
+        }),
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo entrar a la sala')
+      setBusy(false)
     }
   }
 
@@ -103,6 +126,21 @@ export default function RoomDialog({ initialMode, myRooms, onClose, onDone }: Pr
               maxLength={120}
               className={inputClass}
             />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Contraseña (opcional)"
+              minLength={4}
+              maxLength={72}
+              autoComplete="new-password"
+              className={inputClass}
+            />
+            <p className="m-0 -mt-2 px-2 text-sm text-crema-2">
+              {password
+                ? '🔒 Sala privada: no aparece en la lista. Se entra con su nombre exacto y la contraseña.'
+                : 'Sin contraseña, cualquiera puede verla y unirse.'}
+            </p>
             <button
               type="submit"
               disabled={busy || !name.trim()}
@@ -113,8 +151,38 @@ export default function RoomDialog({ initialMode, myRooms, onClose, onDone }: Pr
           </form>
         ) : (
           <div className="flex flex-col gap-3">
+            <form
+              onSubmit={joinPrivate}
+              className="flex flex-col gap-3 rounded-2xl bg-acero-800 p-4"
+            >
+              <div className="font-semibold">🔒 Sala privada</div>
+              <input
+                value={privName}
+                onChange={(e) => setPrivName(e.target.value)}
+                placeholder="Nombre exacto de la sala"
+                maxLength={40}
+                className={inputClass.replace('bg-acero-800', 'bg-acero-700')}
+              />
+              <input
+                type="password"
+                value={privPassword}
+                onChange={(e) => setPrivPassword(e.target.value)}
+                placeholder="Contraseña"
+                maxLength={72}
+                autoComplete="off"
+                className={inputClass.replace('bg-acero-800', 'bg-acero-700')}
+              />
+              <button
+                type="submit"
+                disabled={busy || !privName.trim() || !privPassword}
+                className="h-11 cursor-pointer rounded-full border-0 bg-acero-600 font-bold text-crema hover:brightness-110 disabled:opacity-60"
+              >
+                {busy ? 'Entrando...' : 'Entrar a la sala privada'}
+              </button>
+            </form>
+            <div className="px-1 text-sm font-semibold text-crema-2">Salas públicas</div>
             {joinable.length === 0 && !error && (
-              <p className="m-0 text-crema-2">No hay otras salas disponibles por ahora.</p>
+              <p className="m-0 text-crema-2">No hay otras salas públicas por ahora.</p>
             )}
             {joinable.map((r) => (
               <button

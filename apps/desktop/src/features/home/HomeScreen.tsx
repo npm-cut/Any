@@ -45,7 +45,10 @@ export default function HomeScreen({ user, rooms, go, onCreate, onJoin }: Props)
             {rooms.map((r) => (
               <article key={r.id} className="flex flex-col gap-3 rounded-3xl bg-acero-800 p-5">
                 <div>
-                  <h2 className="m-0 font-display text-xl font-bold">{r.name}</h2>
+                  <h2 className="m-0 font-display text-xl font-bold">
+                    {r.isPrivate && <span title="Sala privada">🔒 </span>}
+                    {r.name}
+                  </h2>
                   <p className="m-0 mt-1 line-clamp-2 text-sm text-crema-2">
                     {r.topic || 'Sin descripción'}
                   </p>

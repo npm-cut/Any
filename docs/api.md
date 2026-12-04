@@ -29,6 +29,19 @@ Los tipos y validaciones viven en `packages/shared` (zod). Todas las rutas, salv
 | POST   | `/rooms/:id/join`     | Unirse a una sala                                               |
 | GET    | `/rooms/:id/messages` | Historial (`before`, `limit` ≤ 100), del más viejo al más nuevo |
 
+### Salas privadas y gestión (se añaden a las rutas de arriba)
+
+- Una sala con contraseña es **privada**: no sale en `GET /rooms/all` y la respuesta de cada sala trae `isPrivate`. El hash nunca se envía.
+- `POST /rooms` acepta `password` (4 a 72 caracteres) opcional.
+- `POST /rooms/join-private` `{ name, password }`: entra a una sala privada por su nombre exacto (sin distinguir mayúsculas). Máximo 8 intentos fallidos por minuto y persona.
+- `POST /rooms/:id/join` acepta `{ password }`, obligatoria solo si la sala es privada y aún no eres miembro.
+- `PATCH /rooms/:id` `{ name?, topic?, password?, removePassword? }`: solo quien creó la sala.
+- `DELETE /rooms/:id`: elimina la sala, sus mensajes y sus notas de voz. Solo quien la creó.
+- `GET /rooms/:id/members`: personas de la sala con su rol (`OWNER` o `MEMBER`).
+- `POST /rooms/:id/leave`: salir. Si eras quien la creó pasa a la persona más antigua; si eras la única, la sala se elimina (`deleted: true`).
+- `DELETE /rooms/:id/members/:userId`: expulsar a alguien (solo quien creó la sala).
+- WebSocket, servidor → cliente: `{ "type": "room-changed" | "room-deleted", "roomId" }` y `{ "type": "member-removed", "roomId", "userId" }`.
+
 ### WebSocket `/ws?token=<jwt>`
 
 - Cliente → servidor: `{ "type": "join", "roomId" }` y `{ "type": "message", "roomId", "body" }`

@@ -1,11 +1,15 @@
 import { useCallback, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import type { ChatMessage, Room } from '../../lib/types'
-import { useChatSocket, type CallStarted } from './useChatSocket'
+import { useChatSocket, type CallStarted, type RoomEvent } from './useChatSocket'
 
 // Guarda los mensajes de todas las salas, vive mientras haya sesion
 // (asi no se pierde nada al cambiar de pantalla)
-export function useChatStore(rooms: Room[], onCallStarted?: (c: CallStarted) => void) {
+export function useChatStore(
+  rooms: Room[],
+  onCallStarted?: (c: CallStarted) => void,
+  onRoomEvent?: (e: RoomEvent) => void,
+) {
   const [messages, setMessages] = useState<Record<string, ChatMessage[]>>({})
   const loaded = useRef(new Set<string>())
 
@@ -21,6 +25,7 @@ export function useChatStore(rooms: Room[], onCallStarted?: (c: CallStarted) => 
     rooms.map((r) => r.id),
     addMessage,
     onCallStarted,
+    onRoomEvent,
   )
 
   // Historial: se pide una sola vez por sala y se mezcla con lo que llego en vivo

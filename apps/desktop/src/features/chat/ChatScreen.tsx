@@ -13,6 +13,7 @@ type Props = {
   send: (roomId: string, body: string) => boolean
   inCall: boolean
   onCall: () => void
+  onOptions: () => void
 }
 
 const time = (iso: string) =>
@@ -27,6 +28,7 @@ export default function ChatScreen({
   send,
   inCall,
   onCall,
+  onOptions,
 }: Props) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -100,6 +102,7 @@ export default function ChatScreen({
       <div className="flex items-center gap-4 px-7 pb-3.5 pt-[22px]">
         <div className="min-w-0 flex-1">
           <h1 className="m-0 truncate font-display text-[26px] font-bold tracking-tight">
+            {room.isPrivate && <span title="Sala privada">🔒 </span>}
             {room.name}
           </h1>
           <div className="truncate text-sm text-crema-2">
@@ -107,6 +110,13 @@ export default function ChatScreen({
             {room.memberCount === 1 ? 'persona' : 'personas'}
           </div>
         </div>
+        <button
+          onClick={onOptions}
+          title="Opciones de la sala"
+          className="h-10 flex-none cursor-pointer rounded-full border-0 bg-acero-700 px-5 text-sm font-semibold text-crema hover:brightness-110"
+        >
+          ⚙ Opciones
+        </button>
         <button
           onClick={onCall}
           className={`h-10 flex-none cursor-pointer rounded-full border-0 px-5 text-sm font-bold hover:brightness-110 ${

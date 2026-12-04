@@ -50,6 +50,11 @@ export const createPostSchema = z.object({
   replyToId: z.string().uuid().optional(),
 })
 
+const roomPassword = z
+  .string()
+  .min(4, 'La contraseña de la sala debe tener al menos 4 caracteres')
+  .max(72, 'La contraseña de la sala puede tener hasta 72 caracteres')
+
 export const createRoomSchema = z.object({
   name: z
     .string()
@@ -57,6 +62,30 @@ export const createRoomSchema = z.object({
     .min(1, 'Escribe un nombre para la sala')
     .max(40, 'El nombre es muy largo'),
   topic: z.string().trim().max(120, 'La descripción es muy larga').optional(),
+  // Con contraseña la sala es privada (no aparece en la lista general)
+  password: roomPassword.optional(),
+})
+
+// Cambios que puede hacer quien creó la sala
+export const updateRoomSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Escribe un nombre para la sala')
+    .max(40, 'El nombre es muy largo')
+    .optional(),
+  topic: z.string().trim().max(120, 'La descripción es muy larga').optional(),
+  password: roomPassword.optional(),
+  removePassword: z.boolean().optional(),
+})
+
+// Entrar a una sala por su id (la contraseña solo hace falta si es privada)
+export const joinRoomSchema = z.object({ password: z.string().max(72).optional() })
+
+// Entrar a una sala privada con su nombre exacto y su contraseña
+export const joinPrivateSchema = z.object({
+  name: z.string().trim().min(1, 'Escribe el nombre de la sala').max(40, 'El nombre es muy largo'),
+  password: z.string().min(1, 'Escribe la contraseña de la sala').max(72),
 })
 
 // Pedir entrada a una llamada. announce=true avisa a la sala de que empezaste la llamada
@@ -77,5 +106,7 @@ export type LoginInput = z.infer<typeof loginSchema>
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>
 export type CreatePostInput = z.infer<typeof createPostSchema>
 export type CreateRoomInput = z.infer<typeof createRoomSchema>
+export type UpdateRoomInput = z.infer<typeof updateRoomSchema>
+export type JoinPrivateInput = z.infer<typeof joinPrivateSchema>
 export type CallTokenInput = z.infer<typeof callTokenSchema>
 export type WsClientMessage = z.infer<typeof wsClientMessageSchema>

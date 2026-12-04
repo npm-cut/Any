@@ -5,10 +5,18 @@ import type { ChatMessage } from '../../lib/types'
 // Mantiene la conexion WebSocket, se reconecta sola y entra a todas las salas del usuario
 export type CallStarted = { roomId: string; by: { id: string; displayName: string } }
 
+// Cambios en una sala: cambio de datos o de personas, expulsion/salida de alguien, o sala eliminada
+export type RoomEvent = {
+  type: 'room-changed' | 'room-deleted' | 'member-removed'
+  roomId: string
+  userId?: string
+}
+
 export function useChatSocket(
   roomIds: string[],
   onMessage: (m: ChatMessage) => void,
   onCallStarted?: (c: CallStarted) => void,
+  onRoomEvent?: (e: RoomEvent) => void,
 ) {
   const wsRef = useRef<WebSocket | null>(null)
   const idsRef = useRef(roomIds)
@@ -17,6 +25,8 @@ export function useChatSocket(
   onMessageRef.current = onMessage
   const onCallRef = useRef(onCallStarted)
   onCallRef.current = onCallStarted
+  const onRoomRef = useRef(onRoomEvent)
+  onRoomRef.current = onRoomEvent
   const [connected, setConnected] = useState(false)
 
   useEffect(() => {
@@ -36,10 +46,18 @@ export function useChatSocket(
           message?: ChatMessage
           roomId?: string
           by?: CallStarted['by']
+          userId?: string
         }
         if (data.type === 'message' && data.message) onMessageRef.current(data.message)
         if (data.type === 'call-started' && data.roomId && data.by)
           onCallRef.current?.({ roomId: data.roomId, by: data.by })
+        if (
+          (data.type === 'room-changed' ||
+            data.type === 'room-deleted' ||
+            data.type === 'member-removed') &&
+          data.roomId
+        )
+          onRoomRef.current?.({ type: data.type, roomId: data.roomId, userId: data.userId })
       }
       ws.onclose = () => {
         setConnected(false)

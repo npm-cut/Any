@@ -220,4 +220,90 @@ if (ajena.status !== 403)
   throw new Error('Una persona ajena a la sala deberia recibir 403 y recibio ' + ajena.status)
 console.log('22. Llamada solo para miembros OK')
 
+// --- Salas privadas y gestion de salas ---
+async function raw(path, { method = 'GET', body, token: t } = {}) {
+  const res = await fetch(API + path, {
+    method,
+    headers: {
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(t ? { Authorization: 'Bearer ' + t } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  return { status: res.status, json: await res.json().catch(() => ({})) }
+}
+
+const privada = await api('/rooms', { name: 'Secreta ' + id, password: 'clave1234' }, token)
+if (!privada.isPrivate || 'passwordHash' in privada)
+  throw new Error('La sala privada no se creo bien o filtra el hash')
+const publicas = await api('/rooms/all', undefined, otro.token)
+if (publicas.some((r) => r.id === privada.id))
+  throw new Error('Una sala privada no deberia salir en la lista publica')
+console.log('23. Sala privada creada y oculta de la lista OK')
+
+const sinClave = await raw(`/rooms/${privada.id}/join`, {
+  method: 'POST',
+  body: {},
+  token: otro.token,
+})
+if (sinClave.status !== 403)
+  throw new Error('Entrar sin contrasena deberia dar 403 y dio ' + sinClave.status)
+const malNombre = await raw('/rooms/join-private', {
+  method: 'POST',
+  body: { name: privada.name, password: 'incorrecta' },
+  token: otro.token,
+})
+if (malNombre.status !== 403) throw new Error('Contrasena incorrecta deberia dar 403')
+const dentro = await api(
+  '/rooms/join-private',
+  { name: privada.name.toUpperCase(), password: 'clave1234' },
+  otro.token,
+)
+if (dentro.id !== privada.id)
+  throw new Error('No se pudo entrar a la sala privada con nombre y contrasena')
+console.log('24. Entrar a la sala privada con nombre y contrasena OK')
+
+const personasSala = await api(`/rooms/${privada.id}/members`, undefined, otro.token)
+if (personasSala.length !== 2) throw new Error('Deberia haber 2 personas en la sala privada')
+const renombrar = await raw(`/rooms/${privada.id}`, {
+  method: 'PATCH',
+  body: { name: 'Otro nombre' },
+  token: otro.token,
+})
+if (renombrar.status !== 403) throw new Error('Solo quien creo la sala puede editarla')
+const editada = await api(
+  `/rooms/${privada.id}`,
+  { topic: 'Nueva descripcion', removePassword: true },
+  token,
+  'PATCH',
+)
+if (editada.isPrivate || editada.topic !== 'Nueva descripcion')
+  throw new Error('No se pudo editar la sala ni quitarle la contrasena')
+const ahoraPublica = await api('/rooms/all', undefined, otro.token)
+if (!ahoraPublica.some((r) => r.id === privada.id))
+  throw new Error('Sin contrasena deberia ser publica')
+console.log('25. Editar sala y quitar contrasena OK')
+
+const expulsarse = await raw(`/rooms/${privada.id}/members/${user.id}`, { method: 'DELETE', token })
+if (expulsarse.status !== 400) throw new Error('Nadie puede expulsarse a si mismo')
+const expulsion = await raw(`/rooms/${privada.id}/members/${otro.user.id}`, {
+  method: 'DELETE',
+  token,
+})
+if (expulsion.status !== 200) throw new Error('No se pudo expulsar: ' + expulsion.status)
+const tras = await raw(`/rooms/${privada.id}/messages`, { token: otro.token })
+if (tras.status !== 403) throw new Error('Una persona expulsada no deberia ver la sala')
+console.log('26. Expulsar personas OK')
+
+await api(`/rooms/${privada.id}/join`, {}, otro.token)
+const salir = await api(`/rooms/${privada.id}/leave`, {}, otro.token)
+if (salir.deleted) throw new Error('Salir no deberia eliminar una sala con mas personas')
+const eliminarAjena = await raw(`/rooms/${privada.id}`, { method: 'DELETE', token: otro.token })
+if (eliminarAjena.status !== 403) throw new Error('Solo quien creo la sala puede eliminarla')
+const eliminar = await raw(`/rooms/${privada.id}`, { method: 'DELETE', token })
+if (eliminar.status !== 200) throw new Error('No se pudo eliminar la sala: ' + eliminar.status)
+const gone = await raw(`/rooms/${privada.id}/messages`, { token })
+if (gone.status !== 403) throw new Error('La sala eliminada no deberia existir')
+console.log('27. Salir y eliminar sala OK')
+
 console.log('\nTodo funciona.')

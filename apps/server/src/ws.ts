@@ -6,6 +6,21 @@ import { prisma } from './db.js'
 // Para cada sala, los sockets conectados que estan escuchando
 const rooms = new Map<string, Set<WebSocket>>()
 
+// A que persona pertenece cada socket (para poder sacar a alguien de una sala)
+const owners = new WeakMap<WebSocket, string>()
+
+// Deja de enviar a esa persona lo que pase en la sala (la expulsaron o salio)
+export function dropUser(roomId: string, userId: string) {
+  const set = rooms.get(roomId)
+  if (!set) return
+  for (const s of set) if (owners.get(s) === userId) set.delete(s)
+}
+
+// La sala se elimino: nadie mas escucha en ella
+export function closeRoom(roomId: string) {
+  rooms.delete(roomId)
+}
+
 export function broadcast(roomId: string, payload: unknown) {
   const text = JSON.stringify(payload)
   for (const s of rooms.get(roomId) ?? []) {
@@ -28,6 +43,7 @@ export default async function wsRoutes(app: FastifyInstance) {
       return
     }
 
+    owners.set(socket, userId)
     const joined = new Set<string>()
 
     socket.on('message', async (raw: unknown) => {

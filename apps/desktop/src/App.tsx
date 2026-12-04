@@ -10,6 +10,7 @@ import ProfileScreen from './features/profile/ProfileScreen'
 import EditProfileScreen from './features/profile/EditProfileScreen'
 import CallView from './features/call/CallView'
 import RoomDialog from './components/RoomDialog'
+import RoomSettings from './components/RoomSettings'
 import TopBar from './components/TopBar'
 
 export default function App() {
@@ -51,15 +52,47 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [dialog, setDialog] = useState<'none' | 'create' | 'join'>('none')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [call, setCall] = useState<{ roomId: string; announce: boolean } | null>(null)
   const [incoming, setIncoming] = useState<{ roomId: string; name: string } | null>(null)
   const callRef = useRef(call)
   callRef.current = call
-  const chat = useChatStore(rooms, (c) => {
-    // Aviso de que alguien inicio una llamada (no si fui yo ni si ya estoy en ella)
-    if (c.by.id === user.id || callRef.current?.roomId === c.roomId) return
-    setIncoming({ roomId: c.roomId, name: c.by.displayName })
-  })
+  // La sala ya no es mia (la eliminaron, me expulsaron o sali): se quita y se vuelve al inicio
+  function roomGone(roomId: string, message: string) {
+    setRooms((prev) => prev.filter((r) => r.id !== roomId))
+    setSettingsOpen(false)
+    setIncoming((i) => (i?.roomId === roomId ? null : i))
+    if (callRef.current?.roomId === roomId) setCall(null)
+    setView((v) =>
+      (v.name === 'chat' && v.roomId === roomId) ||
+      (v.name === 'call' && callRef.current?.roomId === roomId)
+        ? { name: 'home' }
+        : v,
+    )
+    setNotice(message)
+  }
+
+  function refreshRooms() {
+    api<Room[]>('/rooms')
+      .then(setRooms)
+      .catch(() => undefined)
+  }
+
+  const chat = useChatStore(
+    rooms,
+    (c) => {
+      // Aviso de que alguien inicio una llamada (no si fui yo ni si ya estoy en ella)
+      if (c.by.id === user.id || callRef.current?.roomId === c.roomId) return
+      setIncoming({ roomId: c.roomId, name: c.by.displayName })
+    },
+    (e) => {
+      if (e.type === 'room-deleted') roomGone(e.roomId, 'La sala fue eliminada')
+      else if (e.type === 'member-removed' && e.userId === user.id)
+        roomGone(e.roomId, 'Ya no estás en esa sala')
+      else refreshRooms()
+    },
+  )
 
   // El aviso desaparece solo despues de un minuto
   useEffect(() => {
@@ -115,6 +148,18 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         </div>
       )}
 
+      {notice && (
+        <div className="flex items-center justify-between rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
+          {notice}
+          <button
+            onClick={() => setNotice('')}
+            className="cursor-pointer border-0 bg-transparent text-crema"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {incoming && (
         <div className="flex items-center gap-3 rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
           <span className="flex-1">
@@ -155,6 +200,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
           send={chat.send}
           inCall={call?.roomId === room.id}
           onCall={() => startCall(room.id, true)}
+          onOptions={() => setSettingsOpen(true)}
         />
       )}
       {view.name === 'chat' && !room && (
@@ -180,6 +226,19 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
             setCall(null)
             setView((v) => (v.name === 'call' ? { name: 'home' } : v))
           }}
+        />
+      )}
+
+      {settingsOpen && room && (
+        <RoomSettings
+          key={room.id}
+          room={room}
+          user={user}
+          onClose={() => setSettingsOpen(false)}
+          onUpdated={(updated) =>
+            setRooms((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+          }
+          onGone={roomGone}
         />
       )}
 

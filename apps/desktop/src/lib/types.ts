@@ -35,10 +35,13 @@ export type Room = {
   name: string
   topic: string
   ownerId: string
+  isPrivate: boolean
   createdAt: string
   memberCount: number
   members: Person[]
 }
+
+export type RoomMember = Person & { username: string; role: 'OWNER' | 'MEMBER' }
 
 export type ChatMessage = {
   id: string

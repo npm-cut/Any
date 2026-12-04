@@ -42,11 +42,13 @@ model User {
 }
 
 model Room {
-  id        String   @id @default(uuid())
-  name      String
-  topic     String   @default("")
-  ownerId   String
-  createdAt DateTime @default(now())
+  id           String   @id @default(uuid())
+  name         String
+  topic        String   @default("")
+  // Si tiene contrasena la sala es privada: no sale en la lista y se entra con nombre + contrasena
+  passwordHash String?
+  ownerId      String
+  createdAt    DateTime @default(now())
 
   owner    User         @relation("RoomOwner", fields: [ownerId], references: [id])
   members  RoomMember[]
