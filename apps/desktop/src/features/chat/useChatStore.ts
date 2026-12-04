@@ -48,6 +48,18 @@ export function useChatStore(
         })
         return
       }
+      if (e.type === 'reactions' && e.messageId) {
+        const id = e.messageId
+        setMessages((prev) => {
+          const list = prev[e.roomId]
+          if (!list) return prev
+          return {
+            ...prev,
+            [e.roomId]: list.map((m) => (m.id === id ? { ...m, reactions: e.reactions ?? {} } : m)),
+          }
+        })
+        return
+      }
       onRoomEvent?.(e)
     },
   )

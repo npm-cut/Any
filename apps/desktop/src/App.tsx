@@ -260,6 +260,9 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
               inCall={call?.roomId === room.id}
               onCall={() => startCall(room.id, true)}
               onOptions={() => setSettingsOpen(true)}
+              onReact={async (messageId, emoji) => {
+                await api(`/rooms/${room.id}/messages/${messageId}/reactions`, { body: { emoji } })
+              }}
               onDelete={async (messageId) => {
                 await api(`/rooms/${room.id}/messages/${messageId}`, { method: 'DELETE' })
               }}

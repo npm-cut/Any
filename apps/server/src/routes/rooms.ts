@@ -107,6 +107,16 @@ async function loadOwned(roomId: string, userId: string): Promise<OwnedResult> {
   return { room }
 }
 
+// Reacciones permitidas
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉']
+
+// { '👍': [idDeQuienReacciono, ...] }
+function groupReactions(rows: { emoji: string; userId: string }[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const r of rows) (out[r.emoji] ??= []).push(r.userId)
+  return out
+}
+
 export default async function roomRoutes(app: FastifyInstance) {
   // Salas en las que participo
   app.get('/rooms', { preHandler: requireAuth }, async (req) => {
@@ -347,9 +357,13 @@ export default async function roomRoutes(app: FastifyInstance) {
         take: limit,
         include: {
           sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+          reactions: { select: { emoji: true, userId: true } },
         },
       })
-      return messages.reverse()
+      return messages.reverse().map(({ reactions, ...m }) => ({
+        ...m,
+        reactions: groupReactions(reactions),
+      }))
     },
   )
 
@@ -371,6 +385,43 @@ export default async function roomRoutes(app: FastifyInstance) {
       if (msg.mediaUrl) await removeFile(msg.mediaUrl).catch(() => undefined)
       broadcast(msg.roomId, { type: 'message-deleted', roomId: msg.roomId, messageId: msg.id })
       return { ok: true }
+    },
+  )
+
+  // Reaccionar a un mensaje con un emoji (alterna: si ya reaccionaste, se quita)
+  app.post<{ Params: { id: string; messageId: string }; Body: { emoji?: string } }>(
+    '/rooms/:id/messages/:messageId/reactions',
+    { preHandler: requireAuth },
+    async (req, reply) => {
+      const emoji = req.body?.emoji ?? ''
+      if (!REACTIONS.includes(emoji)) return reply.code(400).send({ error: 'Emoji no permitido' })
+
+      const member = await prisma.roomMember.findUnique({
+        where: { roomId_userId: { roomId: req.params.id, userId: req.user.sub } },
+      })
+      if (!member) return reply.code(403).send({ error: 'No eres miembro de esta sala' })
+      const msg = await prisma.message.findUnique({
+        where: { id: req.params.messageId },
+        select: { id: true, roomId: true },
+      })
+      if (!msg || msg.roomId !== req.params.id)
+        return reply.code(404).send({ error: 'Mensaje no encontrado' })
+
+      const key = { messageId: msg.id, userId: req.user.sub, emoji }
+      const existing = await prisma.messageReaction.findUnique({
+        where: { messageId_userId_emoji: key },
+      })
+      if (existing) await prisma.messageReaction.delete({ where: { messageId_userId_emoji: key } })
+      else await prisma.messageReaction.create({ data: key })
+
+      const rows = await prisma.messageReaction.findMany({
+        where: { messageId: msg.id },
+        select: { emoji: true, userId: true },
+        orderBy: { createdAt: 'asc' },
+      })
+      const reactions = groupReactions(rows)
+      broadcast(msg.roomId, { type: 'reactions', roomId: msg.roomId, messageId: msg.id, reactions })
+      return { reactions }
     },
   )
 }

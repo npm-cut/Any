@@ -53,6 +53,8 @@ export type ChatMessage = {
   durationS: number | null
   createdAt: string
   sender: { id: string; username: string; displayName: string; avatarUrl: string | null }
+  // Emoji -> ids de quienes reaccionaron (no viene en mensajes recien enviados)
+  reactions?: Record<string, string[]>
 }
 
 export type Post = {

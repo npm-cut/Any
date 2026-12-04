@@ -15,7 +15,10 @@ type Props = {
   onCall: () => void
   onOptions: () => void
   onDelete: (messageId: string) => Promise<void>
+  onReact: (messageId: string, emoji: string) => Promise<void>
 }
+
+const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉']
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
@@ -31,6 +34,7 @@ export default function ChatScreen({
   onCall,
   onOptions,
   onDelete,
+  onReact,
 }: Props) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -40,6 +44,7 @@ export default function ChatScreen({
   const [sending, setSending] = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [pickerId, setPickerId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -94,6 +99,66 @@ export default function ChatScreen({
     if (voice.recording && voice.seconds >= MAX_VOICE_SECONDS) void sendRecording()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice.seconds, voice.recording])
+
+  function react(m: ChatMessage, emoji: string) {
+    setPickerId(null)
+    onReact(m.id, emoji).catch((e: Error) => setError(e.message))
+  }
+
+  // Boton para abrir el selector de emojis (aparece al pasar el raton por el mensaje)
+  const reactButton = (m: ChatMessage) => (
+    <button
+      type="button"
+      title="Reaccionar"
+      onClick={() => setPickerId((p) => (p === m.id ? null : m.id))}
+      className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 text-xs text-crema-2 opacity-0 hover:text-crema group-hover:opacity-100 focus:opacity-100"
+    >
+      ☺ +
+    </button>
+  )
+
+  // Selector de emojis y las reacciones que ya tiene el mensaje (con su conteo)
+  const reactionBar = (m: ChatMessage, align: 'start' | 'end') => {
+    const entries = Object.entries(m.reactions ?? {}).filter(([, ids]) => ids.length > 0)
+    if (entries.length === 0 && pickerId !== m.id) return null
+    return (
+      <div
+        className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${align === 'end' ? 'justify-end' : ''}`}
+      >
+        {entries.map(([emoji, ids]) => {
+          const mine = ids.includes(user.id)
+          return (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => react(m, emoji)}
+              title={mine ? 'Quitar mi reacción' : 'Reaccionar'}
+              className={`flex h-7 cursor-pointer items-center gap-1 rounded-full border-0 px-2.5 text-sm text-crema ${
+                mine ? 'bg-acero-500/60 ring-1 ring-acero-500' : 'bg-acero-700 hover:brightness-110'
+              }`}
+            >
+              <span>{emoji}</span>
+              <span className="text-xs font-semibold">{ids.length}</span>
+            </button>
+          )
+        })}
+        {pickerId === m.id && (
+          <span className="flex items-center gap-0.5 rounded-full bg-acero-900 px-2 py-1">
+            {EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => react(m, emoji)}
+                className="h-7 w-7 cursor-pointer rounded-full border-0 bg-transparent text-base hover:bg-acero-700"
+              >
+                {emoji}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+    )
+  }
 
   // Quien escribio el mensaje o creo la sala puede borrarlo (pide confirmar con un segundo clic)
   const deleteButton = (m: ChatMessage) => {
@@ -226,12 +291,14 @@ export default function ChatScreen({
             <div key={m.id} className="group flex justify-end">
               <div className="max-w-[78%] text-right">
                 <div className="mb-1 mr-1 flex items-center justify-end gap-2 text-[13px] font-semibold text-crema-2">
+                  {reactButton(m)}
                   {deleteButton(m)}
                   <span>Tú · {time(m.createdAt)}</span>
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-acero-600 px-4 py-3 text-left">
                   {body(m)}
                 </div>
+                {reactionBar(m, 'end')}
               </div>
             </div>
           ) : (
@@ -242,11 +309,13 @@ export default function ChatScreen({
                   <span>
                     {m.sender.displayName} · {time(m.createdAt)}
                   </span>
+                  {reactButton(m)}
                   {deleteButton(m)}
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[6px_20px_20px_20px] bg-acero-700 px-4 py-3">
                   {body(m)}
                 </div>
+                {reactionBar(m, 'start')}
               </div>
             </div>
           ),
