@@ -1,4 +1,4 @@
-# Tu App
+# Any
 
 App de escritorio de comunicación: salas con chat, notas de voz, llamadas de voz y video, perfiles y publicaciones.
 
@@ -77,7 +77,7 @@ Para volver al servidor de tu PC, borra ese archivo y usa `pnpm dev`.
 
 ## Instalar la app (Windows)
 
-Descarga el último `Tu-App-Setup-….exe` desde la sección **Releases** del repositorio (a la derecha en la página principal de GitHub) y ábrelo. No necesitas instalar nada más: el instalador trae todo y se conecta al servidor publicado.
+Descarga el último `Any-Setup-….exe` desde la sección **Releases** del repositorio (a la derecha en la página principal de GitHub) y ábrelo. No necesitas instalar nada más: el instalador trae todo y se conecta al servidor publicado.
 
 - La primera vez, Windows puede mostrar "Windows protegió su PC" porque la app no está firmada. Pulsa **Más información → Ejecutar de todas formas**.
 - La app se actualiza sola: al abrirla busca versiones nuevas, las baja en segundo plano y te pregunta si quieres reiniciar para instalarlas.

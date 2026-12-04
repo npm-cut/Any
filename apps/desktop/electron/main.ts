@@ -10,7 +10,7 @@ function createWindow() {
     height: 800,
     minWidth: 960,
     minHeight: 640,
-    title: 'Tu App',
+    title: 'Any',
     backgroundColor: '#1B3550',
     autoHideMenuBar: true,
     webPreferences: {
@@ -49,7 +49,7 @@ function setupAutoUpdate() {
     const { response } = await dialog.showMessageBox({
       type: 'info',
       title: 'Actualización lista',
-      message: `Hay una versión nueva de Tu App (${info.version}).`,
+      message: `Hay una versión nueva de Any (${info.version}).`,
       detail: 'Reinicia para instalarla. Si prefieres, se instalará sola al cerrar la app.',
       buttons: ['Reiniciar ahora', 'Más tarde'],
       defaultId: 0,

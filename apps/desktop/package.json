@@ -31,7 +31,7 @@
   },
   "build": {
     "appId": "com.tuapp.desktop",
-    "productName": "Tu App",
+    "productName": "Any",
     "files": [
       "dist",
       "dist-electron"
@@ -55,7 +55,7 @@
       "oneClick": true,
       "perMachine": false
     },
-    "artifactName": "Tu-App-Setup-${version}.${ext}"
+    "artifactName": "Any-Setup-${version}.${ext}"
   },
   "author": "npm-cut"
 }
