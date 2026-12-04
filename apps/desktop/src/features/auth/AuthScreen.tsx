@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, setToken } from '../../lib/api'
 import type { User } from '../../lib/types'
 
@@ -15,6 +15,17 @@ export default function AuthScreen({ onAuth }: Props) {
   const [displayName, setDisplayName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [slow, setSlow] = useState(false)
+
+  // Si tarda, probablemente el servidor estaba dormido
+  useEffect(() => {
+    if (!busy) {
+      setSlow(false)
+      return
+    }
+    const t = setTimeout(() => setSlow(true), 4000)
+    return () => clearTimeout(t)
+  }, [busy])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -117,6 +128,12 @@ export default function AuthScreen({ onAuth }: Props) {
 
         {error && (
           <div className="rounded-2xl bg-peligro/25 px-4 py-2.5 text-sm text-crema">{error}</div>
+        )}
+
+        {slow && (
+          <div className="rounded-2xl bg-acero-800 px-4 py-2.5 text-sm text-crema-2">
+            El servidor estaba dormido y está despertando. Puede tardar hasta un minuto.
+          </div>
         )}
 
         <button

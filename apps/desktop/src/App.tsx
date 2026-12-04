@@ -126,7 +126,8 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
     const clear = () =>
       setUnread((u) => {
         if (!u[currentRoomId]) return u
-        const { [currentRoomId]: _gone, ...rest } = u
+        const rest = { ...u }
+        delete rest[currentRoomId]
         return rest
       })
     clear()
