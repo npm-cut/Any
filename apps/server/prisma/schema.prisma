@@ -119,3 +119,12 @@ model Follow {
 
   @@id([followerId, followedId])
 }
+
+// Fotos y notas de voz. Se guardan en la base de datos para no depender del disco del servidor
+// (en los servicios gratuitos el disco se borra al reiniciar).
+model StoredFile {
+  key         String   @id
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}

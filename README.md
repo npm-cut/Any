@@ -57,6 +57,24 @@ Se abre la ventana de la app y `http://localhost:3000/health` responde `ok`.
 Prueba rápida del servidor (con `pnpm dev` corriendo): `pnpm --filter server smoke`.
 Comprobar tipos: `pnpm typecheck`. Dar formato al código: `pnpm format`.
 
+## Servidor publicado (gratis)
+
+El servidor corre en Render (plan gratuito) y la base de datos en Neon (plan gratuito). Las fotos y notas de voz se guardan en esa misma base. Limitaciones del plan gratuito:
+
+- Render duerme el servidor tras 15 minutos sin uso; la primera petición después tarda cerca de un minuto en despertarlo.
+- Neon apaga la base tras 5 minutos sin uso y la despierta sola.
+
+### Usar el servidor publicado
+
+En `apps/desktop` crea un archivo `.env.local` con una sola línea (sin comillas, con la URL que te dé Render):
+
+```
+VITE_API_URL=https://tuapp-server.onrender.com
+```
+
+Luego, para abrir solo la app (sin servidor local): `pnpm --filter desktop dev`.
+Para volver al servidor de tu PC, borra ese archivo y usa `pnpm dev`.
+
 ## Problemas conocidos
 
 - **"Electron failed to install correctly"**: la descarga de Electron quedó incompleta. Borra `node_modules\.pnpm\electron@*\node_modules\electron\dist`, descomprime a mano el zip que está en `%LOCALAPPDATA%\electron\Cache` dentro de `dist`, y crea `path.txt` con el texto `electron.exe`.

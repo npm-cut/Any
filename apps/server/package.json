@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "prisma migrate deploy && tsx src/index.ts",
     "dev": "dotenv -e ../../.env -- tsx watch src/index.ts",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "db:studio": "dotenv -e ../../.env -- prisma studio",

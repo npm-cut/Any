@@ -1,4 +1,6 @@
-export const API_URL = 'http://localhost:3000'
+// Direccion del servidor. Por defecto el de tu PC; para usar el publicado se pone VITE_API_URL
+// (ver README, seccion "Usar el servidor publicado")
+export const API_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 export const WS_URL = API_URL.replace(/^http/, 'ws')
 
 const TOKEN_KEY = 'tuapp.token'

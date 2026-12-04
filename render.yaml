@@ -1,0 +1,22 @@
+# Servidor publicado en Render (plan gratuito). Se crea desde Render: New > Blueprint.
+services:
+  - type: web
+    name: tuapp-server
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter server exec prisma generate
+    startCommand: pnpm --filter server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
