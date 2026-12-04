@@ -55,9 +55,14 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
   const [notice, setNotice] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [call, setCall] = useState<{ roomId: string; announce: boolean } | null>(null)
+  const [unread, setUnread] = useState<Record<string, number>>({})
   const [incoming, setIncoming] = useState<{ roomId: string; name: string } | null>(null)
   const callRef = useRef(call)
   callRef.current = call
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const roomsRef = useRef(rooms)
+  roomsRef.current = rooms
   // La sala ya no es mia (la eliminaron, me expulsaron o sali): se quita y se vuelve al inicio
   function roomGone(roomId: string, message: string) {
     // Primero se cierra todo lo que usa la sala y se vuelve al inicio...
@@ -94,7 +99,46 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         roomGone(e.roomId, 'Ya no estás en esa sala')
       else refreshRooms()
     },
+    (m) => {
+      if (m.senderId === user.id) return
+      const v = viewRef.current
+      const watching = v.name === 'chat' && v.roomId === m.roomId && document.hasFocus()
+      if (watching) return
+      setUnread((u) => ({ ...u, [m.roomId]: (u[m.roomId] ?? 0) + 1 }))
+      if (!document.hasFocus() && typeof Notification !== 'undefined') {
+        const roomName = roomsRef.current.find((r) => r.id === m.roomId)?.name ?? 'Any'
+        const n = new Notification(`${m.sender.displayName} · ${roomName}`, {
+          body: m.type === 'VOICE' ? '🎤 Nota de voz' : m.body.slice(0, 120),
+          silent: false,
+        })
+        n.onclick = () => {
+          window.focus()
+          setView({ name: 'chat', roomId: m.roomId })
+        }
+      }
+    },
   )
+
+  // Al entrar a una sala (o volver a la ventana estando en ella) sus no leidos se limpian
+  const currentRoomId = view.name === 'chat' ? view.roomId : null
+  useEffect(() => {
+    if (!currentRoomId) return
+    const clear = () =>
+      setUnread((u) => {
+        if (!u[currentRoomId]) return u
+        const { [currentRoomId]: _gone, ...rest } = u
+        return rest
+      })
+    clear()
+    window.addEventListener('focus', clear)
+    return () => window.removeEventListener('focus', clear)
+  }, [currentRoomId])
+
+  // El titulo de la ventana muestra cuantos mensajes sin leer hay
+  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0)
+  useEffect(() => {
+    document.title = totalUnread > 0 ? `(${totalUnread}) Any` : 'Any'
+  }, [totalUnread])
 
   // El aviso desaparece solo despues de un minuto
   useEffect(() => {
@@ -131,6 +175,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         user={user}
         view={view}
         rooms={rooms}
+        unread={unread}
         connected={chat.connected}
         callRoomName={callRoom?.name}
         go={setView}

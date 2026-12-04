@@ -5,6 +5,7 @@ type Props = {
   user: User
   view: View
   rooms: Room[]
+  unread: Record<string, number>
   connected: boolean
   callRoomName?: string
   go: (v: View) => void
@@ -17,6 +18,7 @@ export default function Sidebar({
   user,
   view,
   rooms,
+  unread,
   connected,
   callRoomName,
   go,
@@ -85,7 +87,12 @@ export default function Sidebar({
               <span aria-hidden className="w-4 flex-none text-center text-crema-2">
                 {r.isPrivate ? '🔒' : '#'}
               </span>
-              <span className="truncate">{r.name}</span>
+              <span className={`truncate ${unread[r.id] ? 'font-bold' : ''}`}>{r.name}</span>
+              {unread[r.id] > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 flex-none items-center justify-center rounded-full bg-acero-500 px-1.5 text-xs font-bold text-[#0B141D]">
+                  {unread[r.id] > 99 ? '99+' : unread[r.id]}
+                </span>
+              )}
             </button>
           ))}
         </div>

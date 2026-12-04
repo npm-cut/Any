@@ -66,9 +66,11 @@ function setupAutoUpdate() {
 }
 
 app.whenReady().then(() => {
-  // Solo se permite el microfono y la camara (notas de voz y llamadas); el resto se niega
+  // Necesario en Windows para que los avisos salgan con el nombre de la app
+  app.setAppUserModelId('com.tuapp.desktop')
+  // Solo se permite microfono y camara (notas de voz y llamadas) y avisos de mensajes; el resto se niega
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(permission === 'media')
+    callback(permission === 'media' || permission === 'notifications')
   })
   createWindow()
   setupAutoUpdate()

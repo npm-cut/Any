@@ -9,9 +9,14 @@ export function useChatStore(
   rooms: Room[],
   onCallStarted?: (c: CallStarted) => void,
   onRoomEvent?: (e: RoomEvent) => void,
+  onNewMessage?: (m: ChatMessage) => void,
 ) {
   const [messages, setMessages] = useState<Record<string, ChatMessage[]>>({})
   const loaded = useRef(new Set<string>())
+  // Mensajes ya vistos: asi el aviso de 'nuevo mensaje' solo salta una vez por mensaje
+  const seen = useRef(new Set<string>())
+  const onNewRef = useRef(onNewMessage)
+  onNewRef.current = onNewMessage
 
   const addMessage = useCallback((m: ChatMessage) => {
     setMessages((prev) => {
@@ -23,7 +28,15 @@ export function useChatStore(
 
   const { connected, send } = useChatSocket(
     rooms.map((r) => r.id),
-    addMessage,
+    useCallback(
+      (m: ChatMessage) => {
+        const fresh = !seen.current.has(m.id)
+        seen.current.add(m.id)
+        addMessage(m)
+        if (fresh) onNewRef.current?.(m)
+      },
+      [addMessage],
+    ),
     onCallStarted,
     onRoomEvent,
   )
@@ -34,6 +47,7 @@ export function useChatStore(
     loaded.current.add(roomId)
     try {
       const history = await api<ChatMessage[]>(`/rooms/${roomId}/messages`)
+      for (const h of history) seen.current.add(h.id)
       setMessages((prev) => {
         const live = prev[roomId] ?? []
         const ids = new Set(history.map((h) => h.id))
