@@ -94,8 +94,7 @@ async function removeRoom(roomId: string) {
 
 // Comprueba que la sala existe y que la persona es quien la creo
 type OwnedResult =
-  | { error: readonly [404 | 403, string] }
-  | { room: { id: string; ownerId: string } }
+  { error: readonly [404 | 403, string] } | { room: { id: string; ownerId: string } }
 
 async function loadOwned(roomId: string, userId: string): Promise<OwnedResult> {
   const room = await prisma.room.findUnique({

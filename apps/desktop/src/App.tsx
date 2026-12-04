@@ -60,7 +60,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
   callRef.current = call
   // La sala ya no es mia (la eliminaron, me expulsaron o sali): se quita y se vuelve al inicio
   function roomGone(roomId: string, message: string) {
-    setRooms((prev) => prev.filter((r) => r.id !== roomId))
+    // Primero se cierra todo lo que usa la sala y se vuelve al inicio...
     setSettingsOpen(false)
     setIncoming((i) => (i?.roomId === roomId ? null : i))
     if (callRef.current?.roomId === roomId) setCall(null)
@@ -71,6 +71,8 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         : v,
     )
     setNotice(message)
+    // ...y la sala se quita de la lista en un segundo paso, ya sin pantalla que la muestre
+    setTimeout(() => setRooms((prev) => prev.filter((r) => r.id !== roomId)), 0)
   }
 
   function refreshRooms() {
@@ -181,38 +183,43 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         </div>
       )}
 
-      {view.name === 'home' && (
-        <HomeScreen
-          user={user}
-          rooms={rooms}
-          go={setView}
-          onCreate={() => setDialog('create')}
-          onJoin={() => setDialog('join')}
-        />
-      )}
-      {view.name === 'chat' && room && (
-        <ChatScreen
-          key={room.id}
-          user={user}
-          room={room}
-          messages={chat.messages[room.id] ?? []}
-          loadHistory={chat.loadHistory}
-          send={chat.send}
-          inCall={call?.roomId === room.id}
-          onCall={() => startCall(room.id, true)}
-          onOptions={() => setSettingsOpen(true)}
-        />
-      )}
-      {view.name === 'chat' && !room && (
-        <div className="m-auto text-crema-2">Esa sala ya no está disponible.</div>
-      )}
-      {view.name === 'feed' && <FeedScreen user={user} go={setView} />}
-      {view.name === 'profile' && (
-        <ProfileScreen key={view.username} username={view.username} go={setView} />
-      )}
-      {view.name === 'edit' && (
-        <EditProfileScreen user={user} onSaved={onUserChange} go={setView} />
-      )}
+      <div
+        key={view.name === 'chat' ? `chat-${view.roomId}` : view.name}
+        className="flex min-h-0 flex-1 flex-col gap-4"
+      >
+        {view.name === 'home' && (
+          <HomeScreen
+            user={user}
+            rooms={rooms}
+            go={setView}
+            onCreate={() => setDialog('create')}
+            onJoin={() => setDialog('join')}
+          />
+        )}
+        {view.name === 'chat' && room && (
+          <ChatScreen
+            key={room.id}
+            user={user}
+            room={room}
+            messages={chat.messages[room.id] ?? []}
+            loadHistory={chat.loadHistory}
+            send={chat.send}
+            inCall={call?.roomId === room.id}
+            onCall={() => startCall(room.id, true)}
+            onOptions={() => setSettingsOpen(true)}
+          />
+        )}
+        {view.name === 'chat' && !room && (
+          <div className="m-auto text-crema-2">Esa sala ya no está disponible.</div>
+        )}
+        {view.name === 'feed' && <FeedScreen user={user} go={setView} />}
+        {view.name === 'profile' && (
+          <ProfileScreen key={view.username} username={view.username} go={setView} />
+        )}
+        {view.name === 'edit' && (
+          <EditProfileScreen user={user} onSaved={onUserChange} go={setView} />
+        )}
+      </div>
 
       {call && callRoom && (
         <CallView
