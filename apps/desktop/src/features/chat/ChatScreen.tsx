@@ -10,7 +10,7 @@ type Props = {
   room: Room
   messages: ChatMessage[]
   loadHistory: (roomId: string) => Promise<void>
-  send: (roomId: string, body: string) => boolean
+  send: (roomId: string, body: string, replyToId?: string) => boolean
   inCall: boolean
   onCall: () => void
   onOptions: () => void
@@ -45,6 +45,8 @@ export default function ChatScreen({
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [pickerId, setPickerId] = useState<string | null>(null)
+  const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -62,8 +64,9 @@ export default function ChatScreen({
     e.preventDefault()
     const body = draft.trim()
     if (!body) return
-    if (send(room.id, body)) {
+    if (send(room.id, body, replyingTo?.id)) {
       setDraft('')
+      setReplyingTo(null)
       setError('')
     } else {
       setError('Sin conexión con el servidor. Reintentando...')
@@ -99,6 +102,33 @@ export default function ChatScreen({
     if (voice.recording && voice.seconds >= MAX_VOICE_SECONDS) void sendRecording()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice.seconds, voice.recording])
+
+  // Texto corto para citar un mensaje
+  const snippet = (m: { type: string; body: string }) =>
+    m.type === 'VOICE' ? '🎤 Nota de voz' : m.type === 'FILE' ? `📎 ${m.body}` : m.body
+
+  const replyButton = (m: ChatMessage) => (
+    <button
+      type="button"
+      title="Responder"
+      onClick={() => {
+        setReplyingTo(m)
+        setTimeout(() => inputRef.current?.focus(), 0)
+      }}
+      className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-0.5 text-xs text-crema-2 opacity-0 hover:text-crema group-hover:opacity-100 focus:opacity-100"
+    >
+      ↩
+    </button>
+  )
+
+  // Cita del mensaje al que se responde, dentro de la burbuja
+  const quote = (m: ChatMessage) =>
+    m.replyTo ? (
+      <div className="mb-2 border-0 border-l-2 border-solid border-crema/40 pl-2 text-left text-xs text-crema-2">
+        <div className="font-semibold">{m.replyTo.sender.displayName}</div>
+        <div className="line-clamp-2 break-words">{snippet(m.replyTo)}</div>
+      </div>
+    ) : null
 
   function react(m: ChatMessage, emoji: string) {
     setPickerId(null)
@@ -291,11 +321,13 @@ export default function ChatScreen({
             <div key={m.id} className="group flex justify-end">
               <div className="max-w-[78%] text-right">
                 <div className="mb-1 mr-1 flex items-center justify-end gap-2 text-[13px] font-semibold text-crema-2">
+                  {replyButton(m)}
                   {reactButton(m)}
                   {deleteButton(m)}
                   <span>Tú · {time(m.createdAt)}</span>
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-acero-600 px-4 py-3 text-left">
+                  {quote(m)}
                   {body(m)}
                 </div>
                 {reactionBar(m, 'end')}
@@ -309,10 +341,12 @@ export default function ChatScreen({
                   <span>
                     {m.sender.displayName} · {time(m.createdAt)}
                   </span>
+                  {replyButton(m)}
                   {reactButton(m)}
                   {deleteButton(m)}
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[6px_20px_20px_20px] bg-acero-700 px-4 py-3">
+                  {quote(m)}
                   {body(m)}
                 </div>
                 {reactionBar(m, 'start')}
@@ -325,6 +359,22 @@ export default function ChatScreen({
 
       {error && (
         <div className="mx-7 mb-1 rounded-2xl bg-peligro/25 px-4 py-2 text-sm">{error}</div>
+      )}
+      {replyingTo && !voice.recording && (
+        <div className="mx-7 mb-1 flex items-center gap-3 rounded-2xl bg-acero-700 px-4 py-2 text-sm">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">Respondiendo a {replyingTo.sender.displayName}: </span>
+            <span className="text-crema-2">{snippet(replyingTo)}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setReplyingTo(null)}
+            aria-label="Cancelar respuesta"
+            className="cursor-pointer border-0 bg-transparent text-crema"
+          >
+            ✕
+          </button>
+        </div>
       )}
       {voice.recording ? (
         <div className="flex items-center gap-3 px-7 pb-6 pt-2">
@@ -351,6 +401,7 @@ export default function ChatScreen({
       ) : (
         <form onSubmit={submit} className="flex items-center gap-3 px-7 pb-6 pt-2">
           <input
+            ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={sending ? 'Enviando...' : `Escribe en ${room.name}...`}

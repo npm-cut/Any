@@ -55,6 +55,13 @@ export type ChatMessage = {
   sender: { id: string; username: string; displayName: string; avatarUrl: string | null }
   // Emoji -> ids de quienes reaccionaron (no viene en mensajes recien enviados)
   reactions?: Record<string, string[]>
+  // El mensaje al que responde (si lo hay y todavia existe)
+  replyTo?: {
+    id: string
+    body: string
+    type: 'TEXT' | 'VOICE' | 'FILE'
+    sender: { id: string; displayName: string }
+  } | null
 }
 
 export type Post = {

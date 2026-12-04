@@ -108,10 +108,10 @@ export function useChatSocket(
     }
   }, [idsKey])
 
-  const send = useCallback((roomId: string, body: string): boolean => {
+  const send = useCallback((roomId: string, body: string, replyToId?: string): boolean => {
     const ws = wsRef.current
     if (!ws || ws.readyState !== WebSocket.OPEN) return false
-    ws.send(JSON.stringify({ type: 'message', roomId, body }))
+    ws.send(JSON.stringify({ type: 'message', roomId, body, replyToId }))
     return true
   }, [])
 

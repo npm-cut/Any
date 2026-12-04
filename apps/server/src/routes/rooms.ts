@@ -10,7 +10,7 @@ import { prisma } from '../db.js'
 import { requireAuth } from '../auth.js'
 import { firstIssue } from '../http.js'
 import { removeFile } from '../storage.js'
-import { broadcast, closeRoom, dropUser } from '../ws.js'
+import { broadcast, closeRoom, dropUser, replySelect } from '../ws.js'
 
 // Cada sala trae cuantas personas tiene y las primeras 4 (para mostrar sus fotos)
 const roomInclude = {
@@ -358,6 +358,7 @@ export default async function roomRoutes(app: FastifyInstance) {
         include: {
           sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
           reactions: { select: { emoji: true, userId: true } },
+          replyTo: { select: replySelect },
         },
       })
       return messages.reverse().map(({ reactions, ...m }) => ({

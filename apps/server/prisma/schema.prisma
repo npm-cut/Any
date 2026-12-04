@@ -76,8 +76,11 @@ model Message {
   body      String      @default("")
   mediaUrl  String?
   durationS Int?
+  replyToId String?
   createdAt DateTime    @default(now())
 
+  replyTo   Message?          @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies   Message[]         @relation("MessageReplies")
   room      Room              @relation(fields: [roomId], references: [id], onDelete: Cascade)
   sender    User              @relation(fields: [senderId], references: [id])
   reactions MessageReaction[]

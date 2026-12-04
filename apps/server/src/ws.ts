@@ -3,6 +3,14 @@ import type { WebSocket } from 'ws'
 import { wsClientMessageSchema } from '@tu-app/shared'
 import { prisma } from './db.js'
 
+// Lo que se muestra del mensaje al que se responde
+export const replySelect = {
+  id: true,
+  body: true,
+  type: true,
+  sender: { select: { id: true, displayName: true } },
+} as const
+
 // Para cada sala, los sockets conectados que estan escuchando
 const rooms = new Map<string, Set<WebSocket>>()
 
@@ -81,10 +89,21 @@ export default async function wsRoutes(app: FastifyInstance) {
         }
 
         // type === 'message': se guarda y se reenvia a todos en la sala
+        // Solo se puede responder a un mensaje de la misma sala
+        let replyToId: string | undefined
+        if (msg.replyToId) {
+          const target = await prisma.message.findUnique({
+            where: { id: msg.replyToId },
+            select: { roomId: true },
+          })
+          if (target?.roomId === msg.roomId) replyToId = msg.replyToId
+        }
+
         const saved = await prisma.message.create({
-          data: { roomId: msg.roomId, senderId: userId, body: msg.body },
+          data: { roomId: msg.roomId, senderId: userId, body: msg.body, replyToId },
           include: {
             sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+            replyTo: { select: replySelect },
           },
         })
         broadcast(msg.roomId, { type: 'message', message: saved })

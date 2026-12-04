@@ -98,6 +98,7 @@ export const wsClientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('message'),
     roomId: z.string().uuid(),
     body: z.string().min(1).max(2000),
+    replyToId: z.string().uuid().optional(),
   }),
 ])
 
