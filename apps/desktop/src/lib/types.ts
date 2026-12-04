@@ -69,3 +69,4 @@ export type View =
   | { name: 'feed' }
   | { name: 'profile'; username: string }
   | { name: 'edit' }
+  | { name: 'call' }

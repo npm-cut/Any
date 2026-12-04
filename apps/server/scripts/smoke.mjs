@@ -206,4 +206,18 @@ const quitar = await quitarRes.json()
 if (quitar.avatarUrl !== null) throw new Error('No se pudo quitar la foto')
 console.log('20. Quitar foto OK')
 
+// --- Etapa 3: llamadas ---
+const llamada = await api(`/rooms/${room.id}/call-token`, { announce: false }, token)
+if (!llamada.token || !llamada.url) throw new Error('El token de llamada no llego completo')
+console.log('21. Token de llamada OK')
+
+const ajena = await fetch(`${API}/rooms/${room.id}/call-token`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + otro.token },
+  body: '{}',
+})
+if (ajena.status !== 403)
+  throw new Error('Una persona ajena a la sala deberia recibir 403 y recibio ' + ajena.status)
+console.log('22. Llamada solo para miembros OK')
+
 console.log('\nTodo funciona.')

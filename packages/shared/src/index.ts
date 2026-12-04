@@ -59,6 +59,9 @@ export const createRoomSchema = z.object({
   topic: z.string().trim().max(120, 'La descripción es muy larga').optional(),
 })
 
+// Pedir entrada a una llamada. announce=true avisa a la sala de que empezaste la llamada
+export const callTokenSchema = z.object({ announce: z.boolean().optional() })
+
 // Mensajes que el cliente envia por WebSocket
 export const wsClientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('join'), roomId: z.string().uuid() }),
@@ -74,4 +77,5 @@ export type LoginInput = z.infer<typeof loginSchema>
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>
 export type CreatePostInput = z.infer<typeof createPostSchema>
 export type CreateRoomInput = z.infer<typeof createRoomSchema>
+export type CallTokenInput = z.infer<typeof callTokenSchema>
 export type WsClientMessage = z.infer<typeof wsClientMessageSchema>

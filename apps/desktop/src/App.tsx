@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, getToken, setToken } from './lib/api'
 import type { Room, User, View } from './lib/types'
 import AuthScreen from './features/auth/AuthScreen'
@@ -8,6 +8,7 @@ import FeedScreen from './features/feed/FeedScreen'
 import HomeScreen from './features/home/HomeScreen'
 import ProfileScreen from './features/profile/ProfileScreen'
 import EditProfileScreen from './features/profile/EditProfileScreen'
+import CallView from './features/call/CallView'
 import RoomDialog from './components/RoomDialog'
 import TopBar from './components/TopBar'
 
@@ -50,7 +51,30 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [dialog, setDialog] = useState<'none' | 'create' | 'join'>('none')
   const [error, setError] = useState('')
-  const chat = useChatStore(rooms)
+  const [call, setCall] = useState<{ roomId: string; announce: boolean } | null>(null)
+  const [incoming, setIncoming] = useState<{ roomId: string; name: string } | null>(null)
+  const callRef = useRef(call)
+  callRef.current = call
+  const chat = useChatStore(rooms, (c) => {
+    // Aviso de que alguien inicio una llamada (no si fui yo ni si ya estoy en ella)
+    if (c.by.id === user.id || callRef.current?.roomId === c.roomId) return
+    setIncoming({ roomId: c.roomId, name: c.by.displayName })
+  })
+
+  // El aviso desaparece solo despues de un minuto
+  useEffect(() => {
+    if (!incoming) return
+    const t = setTimeout(() => setIncoming(null), 60_000)
+    return () => clearTimeout(t)
+  }, [incoming])
+
+  function startCall(roomId: string, announce: boolean) {
+    setIncoming(null)
+    setCall((prev) => (prev?.roomId === roomId ? prev : { roomId, announce }))
+    setView({ name: 'call' })
+  }
+
+  const callRoom = call ? rooms.find((r) => r.id === call.roomId) : undefined
 
   useEffect(() => {
     api<Room[]>('/rooms')
@@ -73,6 +97,7 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
         view={view}
         rooms={rooms}
         connected={chat.connected}
+        callRoomName={callRoom?.name}
         go={setView}
         onNewRoom={() => setDialog('create')}
         onLogout={onLogout}
@@ -86,6 +111,27 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
             className="cursor-pointer border-0 bg-transparent text-crema"
           >
             ✕
+          </button>
+        </div>
+      )}
+
+      {incoming && (
+        <div className="flex items-center gap-3 rounded-2xl bg-acero-600 px-4 py-2.5 text-sm">
+          <span className="flex-1">
+            📞 {incoming.name} inició una llamada en{' '}
+            {rooms.find((r) => r.id === incoming.roomId)?.name ?? 'una sala'}
+          </span>
+          <button
+            onClick={() => startCall(incoming.roomId, false)}
+            className="h-9 cursor-pointer rounded-full border-0 bg-[#7FC8A0] px-5 font-bold text-[#0B141D] hover:brightness-110"
+          >
+            Unirme
+          </button>
+          <button
+            onClick={() => setIncoming(null)}
+            className="h-9 cursor-pointer rounded-full border-0 bg-acero-700 px-4 font-semibold text-crema hover:brightness-110"
+          >
+            Ignorar
           </button>
         </div>
       )}
@@ -107,6 +153,8 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
           messages={chat.messages[room.id] ?? []}
           loadHistory={chat.loadHistory}
           send={chat.send}
+          inCall={call?.roomId === room.id}
+          onCall={() => startCall(room.id, true)}
         />
       )}
       {view.name === 'chat' && !room && (
@@ -118,6 +166,21 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
       )}
       {view.name === 'edit' && (
         <EditProfileScreen user={user} onSaved={onUserChange} go={setView} />
+      )}
+
+      {call && callRoom && (
+        <CallView
+          key={call.roomId}
+          roomId={call.roomId}
+          roomName={callRoom.name}
+          user={user}
+          announce={call.announce}
+          hidden={view.name !== 'call'}
+          onLeave={() => {
+            setCall(null)
+            setView((v) => (v.name === 'call' ? { name: 'home' } : v))
+          }}
+        />
       )}
 
       {dialog !== 'none' && (

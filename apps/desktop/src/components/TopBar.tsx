@@ -6,13 +6,23 @@ type Props = {
   view: View
   rooms: Room[]
   connected: boolean
+  callRoomName?: string
   go: (v: View) => void
   onNewRoom: () => void
   onLogout: () => void
 }
 
 // Barra unica de toda la app: navegacion, salas y cuenta
-export default function TopBar({ user, view, rooms, connected, go, onNewRoom, onLogout }: Props) {
+export default function TopBar({
+  user,
+  view,
+  rooms,
+  connected,
+  callRoomName,
+  go,
+  onNewRoom,
+  onLogout,
+}: Props) {
   const pill = (active: boolean) =>
     `flex h-10 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border-0 px-4 text-sm font-semibold text-crema ${
       active ? 'bg-acero-600' : 'bg-acero-700 hover:brightness-110'
@@ -33,6 +43,17 @@ export default function TopBar({ user, view, rooms, connected, go, onNewRoom, on
       <button onClick={() => go({ name: 'feed' })} className={pill(view.name === 'feed')}>
         Publicaciones
       </button>
+
+      {callRoomName && (
+        <button
+          onClick={() => go({ name: 'call' })}
+          className={`flex h-10 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border-0 px-4 text-sm font-semibold text-[#0B141D] ${
+            view.name === 'call' ? 'bg-[#9BDDB8]' : 'bg-[#7FC8A0] hover:brightness-110'
+          }`}
+        >
+          📞 En llamada · {callRoomName}
+        </button>
+      )}
 
       <span className="mx-1 h-6 w-px flex-none bg-crema/20" />
 

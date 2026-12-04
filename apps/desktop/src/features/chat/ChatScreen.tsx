@@ -11,13 +11,23 @@ type Props = {
   messages: ChatMessage[]
   loadHistory: (roomId: string) => Promise<void>
   send: (roomId: string, body: string) => boolean
+  inCall: boolean
+  onCall: () => void
 }
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
 
 // Una sala: encabezado, mensajes y caja de texto
-export default function ChatScreen({ user, room, messages, loadHistory, send }: Props) {
+export default function ChatScreen({
+  user,
+  room,
+  messages,
+  loadHistory,
+  send,
+  inCall,
+  onCall,
+}: Props) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -97,6 +107,14 @@ export default function ChatScreen({ user, room, messages, loadHistory, send }: 
             {room.memberCount === 1 ? 'persona' : 'personas'}
           </div>
         </div>
+        <button
+          onClick={onCall}
+          className={`h-10 flex-none cursor-pointer rounded-full border-0 px-5 text-sm font-bold hover:brightness-110 ${
+            inCall ? 'bg-[#7FC8A0] text-[#0B141D]' : 'bg-acero-600 text-crema'
+          }`}
+        >
+          {inCall ? '📞 Volver a la llamada' : '📞 Llamar'}
+        </button>
         <div className="flex -space-x-2">
           {room.members.map((m) => (
             <span key={m.id} className="rounded-full ring-2 ring-acero-800" title={m.displayName}>

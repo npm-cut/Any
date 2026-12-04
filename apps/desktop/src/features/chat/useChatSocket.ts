@@ -3,12 +3,20 @@ import { WS_URL, getToken } from '../../lib/api'
 import type { ChatMessage } from '../../lib/types'
 
 // Mantiene la conexion WebSocket, se reconecta sola y entra a todas las salas del usuario
-export function useChatSocket(roomIds: string[], onMessage: (m: ChatMessage) => void) {
+export type CallStarted = { roomId: string; by: { id: string; displayName: string } }
+
+export function useChatSocket(
+  roomIds: string[],
+  onMessage: (m: ChatMessage) => void,
+  onCallStarted?: (c: CallStarted) => void,
+) {
   const wsRef = useRef<WebSocket | null>(null)
   const idsRef = useRef(roomIds)
   idsRef.current = roomIds
   const onMessageRef = useRef(onMessage)
   onMessageRef.current = onMessage
+  const onCallRef = useRef(onCallStarted)
+  onCallRef.current = onCallStarted
   const [connected, setConnected] = useState(false)
 
   useEffect(() => {
@@ -23,8 +31,15 @@ export function useChatSocket(roomIds: string[], onMessage: (m: ChatMessage) => 
         for (const id of idsRef.current) ws.send(JSON.stringify({ type: 'join', roomId: id }))
       }
       ws.onmessage = (ev) => {
-        const data = JSON.parse(String(ev.data)) as { type: string; message?: ChatMessage }
+        const data = JSON.parse(String(ev.data)) as {
+          type: string
+          message?: ChatMessage
+          roomId?: string
+          by?: CallStarted['by']
+        }
         if (data.type === 'message' && data.message) onMessageRef.current(data.message)
+        if (data.type === 'call-started' && data.roomId && data.by)
+          onCallRef.current?.({ roomId: data.roomId, by: data.by })
       }
       ws.onclose = () => {
         setConnected(false)

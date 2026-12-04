@@ -52,6 +52,12 @@ Los tipos y validaciones viven en `packages/shared` (zod). Todas las rutas, salv
 | POST   | `/rooms/:id/voice-note?durationS=N` | `multipart/form-data`, campo `file` (audio, máx. 10 MB, 5 min). Crea un mensaje `VOICE` con `mediaUrl` y `durationS` y lo envía a la sala por WebSocket |
 | GET    | `/files/<clave>`                    | Descarga (acepta rangos). Pide el token en `Authorization` o en `?token=` (para `<img>` y `<audio>`)                                                    |
 
+## Llamadas (LiveKit)
+
+| Método | Ruta                    | Descripción                                                                                                                                                                                           |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/rooms/:id/call-token` | `{ announce?: boolean }` → `{ token, url }` para conectarse a LiveKit. Solo miembros. Con `announce: true` avisa a la sala por WebSocket: `{ type: "call-started", roomId, by: { id, displayName } }` |
+
 ## Pendiente
 
-- Etapa 3 (llamadas): `POST /rooms/:id/call-token`
+- Compartir pantalla, llamadas con más de una sala a la vez, publicar el servidor para usarlo entre varias PCs

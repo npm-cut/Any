@@ -9,7 +9,7 @@ App de escritorio de comunicación: salas con chat, notas de voz, llamadas de vo
 - Etapa 2 (perfiles y publicaciones): lista.
 - Pulido de la etapa 1 y 2 (pantalla de inicio, barra única, validaciones): listo.
 - Etapa 4 (fotos de perfil y portada, notas de voz): lista.
-- Etapa 3 (llamadas de voz y video): pendiente.
+- Etapa 3 (llamadas de voz y video): lista. Necesita una cuenta gratuita de LiveKit Cloud.
 
 ## Qué instalar (Windows)
 
@@ -39,6 +39,13 @@ Docker es opcional: `infra/docker-compose.yml` levanta PostgreSQL, Redis, MinIO 
    pnpm --filter server db:migrate
    ```
    `pnpm approve-builds`: marca todos los paquetes de la lista (Electron, Prisma, esbuild).
+
+## Llamadas (LiveKit Cloud)
+
+1. Crea una cuenta gratuita en https://cloud.livekit.io y un proyecto.
+2. En el proyecto: **Settings → Keys** (crea una clave si no hay). Copia la URL (`wss://...livekit.cloud`), la API Key y el API Secret.
+3. Pégalos en tu archivo `.env` (no en `.env.example`) en `LIVEKIT_URL`, `LIVEKIT_API_KEY` y `LIVEKIT_API_SECRET`. Nunca subas esas claves a Git.
+4. Reinicia `pnpm dev`. En una sala, pulsa **Llamar**; los demás miembros conectados reciben un aviso para unirse.
 
 ## Arrancar
 

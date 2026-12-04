@@ -8,6 +8,7 @@ import roomRoutes from './routes/rooms.js'
 import userRoutes from './routes/users.js'
 import postRoutes from './routes/posts.js'
 import fileRoutes from './routes/files.js'
+import callRoutes from './routes/calls.js'
 import { ensureStorage } from './storage.js'
 import wsRoutes from './ws.js'
 
@@ -39,6 +40,7 @@ await app.register(roomRoutes)
 await app.register(userRoutes)
 await app.register(postRoutes)
 await app.register(fileRoutes)
+await app.register(callRoutes)
 await app.register(wsRoutes)
 
 await ensureStorage()
