@@ -21,7 +21,8 @@ const AUDIO_TYPES: Record<string, string> = {
 const MAX_IMAGE = 5 * 1024 * 1024
 const MAX_AUDIO = 10 * 1024 * 1024
 const MAX_VOICE_SECONDS = 300
-const KEY_RE = /^(avatars|banners|voice)\/[A-Za-z0-9-]+\.[a-z0-9]+$/
+const MAX_FILE = 8 * 1024 * 1024
+const KEY_RE = /^(avatars|banners|voice|files)\/[A-Za-z0-9-]+\.[a-z0-9]+$/
 
 // Lee el archivo subido (campo "file") y lo valida. Responde el error y devuelve null si algo falla.
 async function readUpload(
@@ -122,8 +123,49 @@ export default async function fileRoutes(app: FastifyInstance) {
     },
   )
 
+  // Imagen o archivo en el chat: se guarda y se envia como mensaje de tipo FILE (el nombre va en body)
+  app.post<{ Params: { id: string } }>(
+    '/rooms/:id/attachment',
+    { preHandler: requireAuth },
+    async (req, reply) => {
+      const member = await prisma.roomMember.findUnique({
+        where: { roomId_userId: { roomId: req.params.id, userId: req.user.sub } },
+      })
+      if (!member) return reply.code(403).send({ error: 'No eres miembro de esta sala' })
+
+      const part = await req.file({ limits: { fileSize: MAX_FILE } })
+      if (!part) return reply.code(400).send({ error: 'Falta el archivo' })
+      const mime = part.mimetype.split(';')[0].trim().toLowerCase()
+      const data = await part.toBuffer()
+      if (part.file.truncated)
+        return reply
+          .code(413)
+          .send({ error: `El archivo es muy grande (máximo ${MAX_FILE / 1024 / 1024} MB)` })
+
+      // Las imagenes conocidas se guardan con su tipo; todo lo demas se descarga como archivo
+      const imageExt = IMAGE_TYPES[mime]
+      const name = (part.filename || 'archivo').replace(/[\\/\r\n\0]/g, '_').slice(0, 120)
+      const key = `files/${randomUUID()}.${imageExt ?? 'bin'}`
+      await putFile(key, data, imageExt ? mime : 'application/octet-stream')
+      const message = await prisma.message.create({
+        data: {
+          roomId: req.params.id,
+          senderId: req.user.sub,
+          type: 'FILE',
+          body: name,
+          mediaUrl: key,
+        },
+        include: {
+          sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+        },
+      })
+      broadcast(req.params.id, { type: 'message', message })
+      return reply.code(201).send(message)
+    },
+  )
+
   // Descarga. Las etiquetas <img> y <audio> no pueden mandar cabeceras, asi que tambien se acepta ?token=
-  app.get<{ Params: { '*': string }; Querystring: { token?: string } }>(
+  app.get<{ Params: { '*': string }; Querystring: { token?: string; name?: string } }>(
     '/files/*',
     async (req, reply) => {
       try {
@@ -143,6 +185,15 @@ export default async function fileRoutes(app: FastifyInstance) {
         .header('X-Content-Type-Options', 'nosniff')
         .header('Accept-Ranges', 'bytes')
         .header('Cache-Control', 'private, max-age=31536000, immutable')
+
+      // Los archivos que no son imagen siempre se descargan, nunca se abren en la pagina
+      if (key.startsWith('files/') && key.endsWith('.bin')) {
+        const name = (req.query.name ?? 'archivo').replace(/[\r\n"]/g, '_').slice(0, 120)
+        reply.header(
+          'Content-Disposition',
+          `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+        )
+      }
 
       // Rango de bytes: necesario para que el audio se pueda adelantar/atrasar
       const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '')

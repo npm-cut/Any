@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Avatar from '../../components/Avatar'
-import { upload } from '../../lib/api'
+import { fileUrl, upload } from '../../lib/api'
 import type { ChatMessage, Room, User } from '../../lib/types'
 import VoicePlayer, { formatClock } from './VoicePlayer'
 import { MAX_VOICE_SECONDS, useVoiceRecorder } from './useVoiceRecorder'
@@ -39,6 +39,8 @@ export default function ChatScreen({
   const voice = useVoiceRecorder()
   const [sending, setSending] = useState(false)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     loadHistory(room.id).catch((e: Error) => setError(e.message))
@@ -121,12 +123,60 @@ export default function ChatScreen({
     )
   }
 
-  const body = (m: ChatMessage) =>
-    m.type === 'VOICE' && m.mediaUrl ? (
-      <VoicePlayer mediaKey={m.mediaUrl} durationS={m.durationS} />
-    ) : (
-      m.body
-    )
+  // Elegir una imagen o archivo y enviarlo a la sala
+  async function sendFile(file: File | undefined) {
+    if (!file) return
+    if (file.size > 8 * 1024 * 1024) {
+      setError('El archivo es muy grande (máximo 8 MB)')
+      return
+    }
+    setError('')
+    setSending(true)
+    try {
+      await upload(`/rooms/${room.id}/attachment`, file, file.name)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo enviar el archivo')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const isImage = (key: string) => /\.(png|jpe?g|webp|gif)$/.test(key)
+
+  const body = (m: ChatMessage) => {
+    if (m.type === 'VOICE' && m.mediaUrl) {
+      return <VoicePlayer mediaKey={m.mediaUrl} durationS={m.durationS} />
+    }
+    if (m.type === 'FILE' && m.mediaUrl) {
+      const url = fileUrl(m.mediaUrl)
+      if (isImage(m.mediaUrl)) {
+        return (
+          <button
+            type="button"
+            onClick={() => setPreview(url ?? null)}
+            title={m.body}
+            className="block cursor-zoom-in border-0 bg-transparent p-0"
+          >
+            <img src={url} alt={m.body} className="block max-h-72 max-w-full rounded-xl" />
+          </button>
+        )
+      }
+      return (
+        <a
+          href={`${url}&name=${encodeURIComponent(m.body)}`}
+          download={m.body}
+          className="flex items-center gap-3 text-crema no-underline hover:underline"
+        >
+          <span className="text-2xl">📄</span>
+          <span className="min-w-0 break-all">
+            <span className="block font-semibold">{m.body}</span>
+            <span className="text-xs text-crema-2">Descargar</span>
+          </span>
+        </a>
+      )
+    }
+    return m.body
+  }
 
   return (
     <section className="flex min-h-0 flex-1 flex-col rounded-[26px] bg-acero-800">
@@ -234,11 +284,30 @@ export default function ChatScreen({
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={sending ? 'Enviando nota de voz...' : `Escribe en ${room.name}...`}
+            placeholder={sending ? 'Enviando...' : `Escribe en ${room.name}...`}
             maxLength={2000}
             autoFocus
             className="h-[52px] flex-1 rounded-full border-0 bg-acero-700 px-6 text-[15px] text-crema outline-none focus:ring-2 focus:ring-acero-500"
           />
+          <input
+            ref={fileInput}
+            type="file"
+            hidden
+            onChange={(e) => {
+              void sendFile(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            disabled={sending}
+            aria-label="Enviar imagen o archivo"
+            title="Enviar imagen o archivo"
+            className="h-[52px] w-[52px] cursor-pointer rounded-full border-0 bg-acero-700 text-xl hover:brightness-110 disabled:opacity-50"
+          >
+            📎
+          </button>
           <button
             type="button"
             onClick={startRecording}
@@ -257,6 +326,15 @@ export default function ChatScreen({
             Enviar
           </button>
         </form>
+      )}
+
+      {preview && (
+        <div
+          onClick={() => setPreview(null)}
+          className="fixed inset-0 z-20 flex cursor-zoom-out items-center justify-center bg-[#0B141D]/85 p-6"
+        >
+          <img src={preview} alt="Imagen" className="max-h-full max-w-full rounded-2xl" />
+        </div>
       )}
     </section>
   )

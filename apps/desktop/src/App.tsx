@@ -108,7 +108,12 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
       if (!document.hasFocus() && typeof Notification !== 'undefined') {
         const roomName = roomsRef.current.find((r) => r.id === m.roomId)?.name ?? 'Any'
         const n = new Notification(`${m.sender.displayName} · ${roomName}`, {
-          body: m.type === 'VOICE' ? '🎤 Nota de voz' : m.body.slice(0, 120),
+          body:
+            m.type === 'VOICE'
+              ? '🎤 Nota de voz'
+              : m.type === 'FILE'
+                ? `📎 ${m.body}`
+                : m.body.slice(0, 120),
           silent: false,
         })
         n.onclick = () => {
