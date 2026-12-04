@@ -12,6 +12,7 @@ El repositorio es privado y GitHub no puede bloquear `main` en cuentas gratuitas
 8. **Si cambias dependencias:** sube también `pnpm-lock.yaml`.
 
 ## Flujo del día a día
+
 ```
 git switch main
 git pull
@@ -21,8 +22,10 @@ git add .
 git commit -m "Descripción corta de lo que cambió"
 git push -u origin feature/lo-que-voy-a-hacer
 ```
+
 Luego abrir el pull request en GitHub desde el aviso que aparece en el repositorio.
 
 ## Reparto sugerido
+
 - Una persona por área (por ejemplo servidor vs. pantallas) para evitar editar los mismos archivos a la vez.
 - Para programar juntos en vivo, usar Live Share de VS Code.

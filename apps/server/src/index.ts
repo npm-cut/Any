@@ -1,4 +1,4 @@
-import Fastify from 'fastify'
+import Fastify, { type FastifyError } from 'fastify'
 import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import websocket from '@fastify/websocket'
@@ -18,6 +18,17 @@ await app.register(jwt, { secret })
 await app.register(websocket)
 
 app.get('/health', async () => 'ok')
+
+// Respuestas de error siempre en JSON y sin detalles internos
+app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: 'Ruta no encontrada' }))
+app.setErrorHandler((err: FastifyError, req, reply) => {
+  const status = err.statusCode ?? 500
+  if (status >= 500) {
+    req.log.error(err)
+    return reply.code(500).send({ error: 'Error interno del servidor' })
+  }
+  return reply.code(status).send({ error: err.message })
+})
 
 await app.register(authRoutes)
 await app.register(roomRoutes)

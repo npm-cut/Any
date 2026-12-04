@@ -2,35 +2,61 @@ import { z } from 'zod'
 
 // Contrato compartido entre cliente y servidor: se escribe una vez y los dos lo usan.
 
+const usernameSchema = z
+  .string()
+  .min(3, 'El usuario debe tener al menos 3 caracteres')
+  .max(24, 'El usuario puede tener hasta 24 caracteres')
+  .regex(/^[A-Za-z0-9_]+$/, 'El usuario solo puede tener letras, números y guion bajo')
+
+const httpUrl = z
+  .string()
+  .refine((v) => /^https?:\/\/\S+$/i.test(v), 'El enlace debe empezar por http:// o https://')
+
 export const registerSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-  username: z.string().min(3).max(24),
-  displayName: z.string().min(1).max(40),
+  email: z.string().trim().email('Escribe un correo válido'),
+  // bcrypt solo usa los primeros 72 caracteres
+  password: z
+    .string()
+    .min(8, 'La contraseña debe tener al menos 8 caracteres')
+    .max(72, 'La contraseña puede tener hasta 72 caracteres'),
+  username: usernameSchema,
+  displayName: z.string().trim().min(1, 'Escribe tu nombre').max(40, 'El nombre es muy largo'),
 })
 
 export const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().trim().email('Escribe un correo válido'),
+  password: z.string().min(1, 'Escribe tu contraseña'),
 })
 
 export const profileUpdateSchema = z.object({
-  displayName: z.string().min(1).max(40).optional(),
-  username: z.string().min(3).max(24).optional(),
-  bio: z.string().max(160).optional(),
-  location: z.string().max(60).optional(),
-  link: z.union([z.literal(''), z.string().url()]).optional(),
-  bannerColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  displayName: z
+    .string()
+    .trim()
+    .min(1, 'Escribe tu nombre')
+    .max(40, 'El nombre es muy largo')
+    .optional(),
+  username: usernameSchema.optional(),
+  bio: z.string().max(160, 'La biografía puede tener hasta 160 caracteres').optional(),
+  location: z.string().max(60, 'La ubicación es muy larga').optional(),
+  link: z.union([z.literal(''), httpUrl]).optional(),
+  bannerColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Color no válido')
+    .optional(),
 })
 
 export const createPostSchema = z.object({
-  body: z.string().min(1).max(280),
+  body: z.string().trim().min(1, 'Escribe algo para publicar').max(280, 'Máximo 280 caracteres'),
   replyToId: z.string().uuid().optional(),
 })
 
 export const createRoomSchema = z.object({
-  name: z.string().min(1).max(40),
-  topic: z.string().max(120).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Escribe un nombre para la sala')
+    .max(40, 'El nombre es muy largo'),
+  topic: z.string().trim().max(120, 'La descripción es muy larga').optional(),
 })
 
 // Mensajes que el cliente envia por WebSocket

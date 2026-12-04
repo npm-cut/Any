@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { profileUpdateSchema } from '@tu-app/shared'
 import { prisma } from '../db.js'
 import { requireAuth } from '../auth.js'
+import { firstIssue } from '../http.js'
 
 // Campos que cualquier persona puede ver de un perfil (nunca email ni passwordHash)
 export const profileSelect = {
@@ -18,6 +19,16 @@ export const profileSelect = {
 } as const
 
 export default async function userRoutes(app: FastifyInstance) {
+  // Otras personas de la app (las mas nuevas primero), para el panel "Personas"
+  app.get('/users', { preHandler: requireAuth }, async (req) => {
+    return prisma.user.findMany({
+      where: { NOT: { id: req.user.sub } },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      select: { id: true, username: true, displayName: true, avatarUrl: true },
+    })
+  })
+
   app.get<{ Params: { username: string } }>(
     '/users/:username',
     { preHandler: requireAuth },
@@ -50,14 +61,14 @@ export default async function userRoutes(app: FastifyInstance) {
   // Editar mi perfil
   app.patch('/me', { preHandler: requireAuth }, async (req, reply) => {
     const parsed = profileUpdateSchema.safeParse(req.body)
-    if (!parsed.success) return reply.code(400).send({ error: 'Datos invalidos' })
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) })
     const d = parsed.data
 
     if (d.username) {
       const taken = await prisma.user.findFirst({
-        where: { username: d.username, NOT: { id: req.user.sub } },
+        where: { username: { equals: d.username, mode: 'insensitive' }, NOT: { id: req.user.sub } },
       })
-      if (taken) return reply.code(409).send({ error: 'Ese nombre de usuario ya esta en uso' })
+      if (taken) return reply.code(409).send({ error: 'Ese nombre de usuario ya está en uso' })
     }
 
     return prisma.user.update({

@@ -23,12 +23,21 @@ export type ProfileResponse = {
   isMe: boolean
 }
 
+export type Person = {
+  id: string
+  username?: string
+  displayName: string
+  avatarUrl: string | null
+}
+
 export type Room = {
   id: string
   name: string
   topic: string
   ownerId: string
   createdAt: string
+  memberCount: number
+  members: Person[]
 }
 
 export type ChatMessage = {
@@ -53,7 +62,8 @@ export type Post = {
 
 // Pantallas de la app
 export type View =
-  | { name: 'chat' }
+  | { name: 'home' }
+  | { name: 'chat'; roomId: string }
   | { name: 'feed' }
   | { name: 'profile'; username: string }
   | { name: 'edit' }

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { createPostSchema } from '@tu-app/shared'
 import { prisma } from '../db.js'
 import { requireAuth } from '../auth.js'
+import { firstIssue } from '../http.js'
 
 const postInclude = (userId: string) => ({
   author: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
@@ -31,7 +32,7 @@ function serialize(p: PostRow) {
   }
 }
 
-type PageQuery = { before?: string; limit?: string }
+type PageQuery = { before?: string; limit?: string; scope?: string }
 
 function pageArgs(q: PageQuery) {
   const limit = Math.min(Number(q.limit ?? 30) || 30, 100)
@@ -45,7 +46,14 @@ export default async function postRoutes(app: FastifyInstance) {
   app.get<{ Querystring: PageQuery }>('/posts', { preHandler: requireAuth }, async (req) => {
     const { limit, createdAt } = pageArgs(req.query)
     const posts = await prisma.post.findMany({
-      where: { replyToId: null, ...(createdAt ? { createdAt } : {}) },
+      where: {
+        replyToId: null,
+        ...(createdAt ? { createdAt } : {}),
+        // scope=following: solo lo de las personas que sigo
+        ...(req.query.scope === 'following'
+          ? { author: { followers: { some: { followerId: req.user.sub } } } }
+          : {}),
+      },
       orderBy: { createdAt: 'desc' },
       take: limit,
       include: postInclude(req.user.sub),
@@ -77,12 +85,12 @@ export default async function postRoutes(app: FastifyInstance) {
 
   app.post('/posts', { preHandler: requireAuth }, async (req, reply) => {
     const parsed = createPostSchema.safeParse(req.body)
-    if (!parsed.success) return reply.code(400).send({ error: 'Datos invalidos' })
+    if (!parsed.success) return reply.code(400).send({ error: firstIssue(parsed.error) })
 
     const post = await prisma.post.create({
       data: {
         authorId: req.user.sub,
-        body: parsed.data.body.trim(),
+        body: parsed.data.body,
         replyToId: parsed.data.replyToId,
       },
       include: postInclude(req.user.sub),
@@ -95,7 +103,10 @@ export default async function postRoutes(app: FastifyInstance) {
     '/posts/:id/like',
     { preHandler: requireAuth },
     async (req, reply) => {
-      const post = await prisma.post.findUnique({ where: { id: req.params.id }, select: { id: true } })
+      const post = await prisma.post.findUnique({
+        where: { id: req.params.id },
+        select: { id: true },
+      })
       if (!post) return reply.code(404).send({ error: 'Publicacion no encontrada' })
 
       const key = { postId: post.id, userId: req.user.sub }

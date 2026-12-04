@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import Avatar from '../../components/Avatar'
-import TopBar from '../../components/TopBar'
 import { api } from '../../lib/api'
 import { monthYear } from '../../lib/time'
-import type { Post, ProfileResponse, User, View } from '../../lib/types'
+import type { Post, ProfileResponse, View } from '../../lib/types'
 import PostCard from '../feed/PostCard'
 
-type Props = { username: string; me: User; go: (v: View) => void; onLogout: () => void }
+type Props = { username: string; go: (v: View) => void }
 
-export default function ProfileScreen({ username, me, go, onLogout }: Props) {
+export default function ProfileScreen({ username, go }: Props) {
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [error, setError] = useState('')
@@ -46,7 +45,9 @@ export default function ProfileScreen({ username, me, go, onLogout }: Props) {
         body: {},
       })
       setPosts((prev) =>
-        prev.map((p) => (p.id === post.id ? { ...p, likedByMe: res.liked, likeCount: res.likeCount } : p)),
+        prev.map((p) =>
+          p.id === post.id ? { ...p, likedByMe: res.liked, likeCount: res.likeCount } : p,
+        ),
       )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo actualizar')
@@ -56,102 +57,110 @@ export default function ProfileScreen({ username, me, go, onLogout }: Props) {
   const u = data?.user
 
   return (
-    <div className="flex h-screen flex-col gap-4 bg-acero-900 p-4 text-[15px] leading-snug">
-      <TopBar user={me} view={{ name: 'profile', username }} go={go} onLogout={onLogout} />
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex max-w-[780px] flex-col gap-4 pb-6">
+        {error && <div className="rounded-2xl bg-peligro/25 px-4 py-2.5 text-sm">{error}</div>}
+        {!u && !error && <div className="text-crema-2">Cargando...</div>}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[780px] flex-col gap-4 pb-6">
-          {error && <div className="rounded-2xl bg-peligro/25 px-4 py-2.5 text-sm">{error}</div>}
-          {!u && !error && <div className="text-crema-2">Cargando...</div>}
-
-          {u && data && (
-            <>
-              <section className="overflow-hidden rounded-[26px] bg-acero-800">
-                <div
-                  className="relative h-[200px] overflow-hidden"
-                  style={{ background: u.bannerColor }}
-                  role="img"
-                  aria-label="Portada del perfil"
-                >
-                  <span className="absolute -left-12 -top-14 h-60 w-60 rounded-full bg-white/10" />
-                  <span className="absolute -top-8 right-20 h-48 w-48 rounded-full bg-black/10" />
-                </div>
-                <div className="px-8 pb-7">
-                  <div className="flex flex-wrap items-end gap-3">
-                    <span className="relative -mt-16 rounded-full ring-[6px] ring-acero-800">
-                      <Avatar id={u.id} name={u.displayName} size={128} />
-                    </span>
-                    <span className="flex-1" />
-                    {data.isMe ? (
-                      <>
-                        <button
-                          onClick={() => go({ name: 'edit' })}
-                          className="h-11 cursor-pointer rounded-full border-0 bg-crema px-5 font-semibold text-acero-950 hover:brightness-95"
-                        >
-                          Editar perfil
-                        </button>
-                        <button
-                          onClick={() => go({ name: 'feed' })}
-                          className="h-11 cursor-pointer rounded-full border-0 bg-acero-600 px-5 font-semibold text-crema hover:brightness-110"
-                        >
-                          Nueva publicación
-                        </button>
-                      </>
-                    ) : (
+        {u && data && (
+          <>
+            <section className="overflow-hidden rounded-[26px] bg-acero-800">
+              <div
+                className="relative h-[200px] overflow-hidden"
+                style={{ background: u.bannerColor }}
+                role="img"
+                aria-label="Portada del perfil"
+              >
+                <span className="absolute -left-12 -top-14 h-60 w-60 rounded-full bg-white/10" />
+                <span className="absolute -top-8 right-20 h-48 w-48 rounded-full bg-black/10" />
+              </div>
+              <div className="px-8 pb-7">
+                <div className="flex flex-wrap items-end gap-3">
+                  <span className="relative -mt-16 rounded-full ring-[6px] ring-acero-800">
+                    <Avatar id={u.id} name={u.displayName} size={128} />
+                  </span>
+                  <span className="flex-1" />
+                  {data.isMe ? (
+                    <>
                       <button
-                        onClick={toggleFollow}
-                        className={`h-11 cursor-pointer rounded-full px-6 font-semibold ${
-                          data.isFollowing
-                            ? 'border border-acero-500 bg-transparent text-crema'
-                            : 'border-0 bg-acero-500 text-[#0B141D] hover:brightness-110'
-                        }`}
+                        onClick={() => go({ name: 'edit' })}
+                        className="h-11 cursor-pointer rounded-full border-0 bg-crema px-5 font-semibold text-acero-950 hover:brightness-95"
                       >
-                        {data.isFollowing ? 'Siguiendo' : 'Seguir'}
+                        Editar perfil
                       </button>
-                    )}
-                  </div>
-
-                  <h1 className="m-0 mt-3 font-display text-[32px] font-bold tracking-tight">
-                    {u.displayName}
-                  </h1>
-                  <div className="text-crema-2">@{u.username}</div>
-                  {u.bio && <p className="mb-0 mt-3 max-w-[560px] whitespace-pre-wrap">{u.bio}</p>}
-
-                  <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-crema-2">
-                    {u.location && <span>📍 {u.location}</span>}
-                    {u.link && <span>🔗 {u.link}</span>}
-                    <span>📅 Se unió en {monthYear(u.createdAt)}</span>
-                  </div>
-                  <div className="mt-3.5 flex gap-6 text-sm text-crema-2">
-                    <span>
-                      <b className="text-crema">{data.postCount}</b> publicaciones
-                    </span>
-                    <span>
-                      <b className="text-crema">{data.followerCount}</b> seguidores
-                    </span>
-                    <span>
-                      <b className="text-crema">{data.followingCount}</b> siguiendo
-                    </span>
-                  </div>
+                      <button
+                        onClick={() => go({ name: 'feed' })}
+                        className="h-11 cursor-pointer rounded-full border-0 bg-acero-600 px-5 font-semibold text-crema hover:brightness-110"
+                      >
+                        Nueva publicación
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={toggleFollow}
+                      className={`h-11 cursor-pointer rounded-full px-6 font-semibold ${
+                        data.isFollowing
+                          ? 'border border-acero-500 bg-transparent text-crema'
+                          : 'border-0 bg-acero-500 text-[#0B141D] hover:brightness-110'
+                      }`}
+                    >
+                      {data.isFollowing ? 'Siguiendo' : 'Seguir'}
+                    </button>
+                  )}
                 </div>
-              </section>
 
-              {posts.length === 0 && (
-                <div className="rounded-3xl bg-acero-800 p-8 text-center text-crema-2">
-                  {data.isMe ? 'Aún no has publicado nada.' : 'Todavía no hay publicaciones.'}
+                <h1 className="m-0 mt-3 font-display text-[32px] font-bold tracking-tight">
+                  {u.displayName}
+                </h1>
+                <div className="text-crema-2">@{u.username}</div>
+                {u.bio && <p className="mb-0 mt-3 max-w-[560px] whitespace-pre-wrap">{u.bio}</p>}
+
+                <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-crema-2">
+                  {u.location && <span>📍 {u.location}</span>}
+                  {u.link &&
+                    (/^https?:\/\//i.test(u.link) ? (
+                      <a
+                        href={u.link}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="text-crema underline decoration-crema/40 hover:decoration-crema"
+                      >
+                        🔗 {u.link.replace(/^https?:\/\//i, '')}
+                      </a>
+                    ) : (
+                      <span>🔗 {u.link}</span>
+                    ))}
+                  <span>📅 Se unió en {monthYear(u.createdAt)}</span>
                 </div>
-              )}
-              {posts.map((p) => (
-                <PostCard
-                  key={p.id}
-                  post={p}
-                  onLike={like}
-                  onOpenProfile={(name) => go({ name: 'profile', username: name })}
-                />
-              ))}
-            </>
-          )}
-        </div>
+                <div className="mt-3.5 flex gap-6 text-sm text-crema-2">
+                  <span>
+                    <b className="text-crema">{data.postCount}</b> publicaciones
+                  </span>
+                  <span>
+                    <b className="text-crema">{data.followerCount}</b> seguidores
+                  </span>
+                  <span>
+                    <b className="text-crema">{data.followingCount}</b> siguiendo
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {posts.length === 0 && (
+              <div className="rounded-3xl bg-acero-800 p-8 text-center text-crema-2">
+                {data.isMe ? 'Aún no has publicado nada.' : 'Todavía no hay publicaciones.'}
+              </div>
+            )}
+            {posts.map((p) => (
+              <PostCard
+                key={p.id}
+                post={p}
+                onLike={like}
+                onOpenProfile={(name) => go({ name: 'profile', username: name })}
+              />
+            ))}
+          </>
+        )}
       </div>
     </div>
   )

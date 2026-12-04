@@ -39,7 +39,8 @@ export default async function wsRoutes(app: FastifyInstance) {
         const member = await prisma.roomMember.findUnique({
           where: { roomId_userId: { roomId: msg.roomId, userId } },
         })
-        if (!member) return sendJson(socket, { type: 'error', error: 'No eres miembro de esta sala' })
+        if (!member)
+          return sendJson(socket, { type: 'error', error: 'No eres miembro de esta sala' })
 
         if (msg.type === 'join') {
           if (!rooms.has(msg.roomId)) rooms.set(msg.roomId, new Set())
@@ -51,7 +52,9 @@ export default async function wsRoutes(app: FastifyInstance) {
         // type === 'message': se guarda y se reenvia a todos en la sala
         const saved = await prisma.message.create({
           data: { roomId: msg.roomId, senderId: userId, body: msg.body },
-          include: { sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } } },
+          include: {
+            sender: { select: { id: true, username: true, displayName: true, avatarUrl: true } },
+          },
         })
         broadcast(msg.roomId, { type: 'message', message: saved })
       } catch {

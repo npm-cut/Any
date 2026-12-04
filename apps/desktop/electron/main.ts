@@ -1,19 +1,40 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import path from 'node:path'
+
+const devUrl = process.env.VITE_DEV_SERVER_URL
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
+    minWidth: 960,
+    minHeight: 640,
+    title: 'Tu App',
     backgroundColor: '#1B3550',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
+      nodeIntegration: false,
     },
   })
 
-  if (process.env.VITE_DEV_SERVER_URL) {
-    win.loadURL(process.env.VITE_DEV_SERVER_URL)
+  // Los enlaces externos (target="_blank") se abren en el navegador, no dentro de la app
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  // La ventana nunca navega fuera de la propia app
+  win.webContents.on('will-navigate', (event, url) => {
+    const allowed = devUrl ? url.startsWith(devUrl) : url.startsWith('file://')
+    if (allowed) return
+    event.preventDefault()
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+  })
+
+  if (devUrl) {
+    win.loadURL(devUrl)
   } else {
     win.loadFile(path.join(__dirname, '../dist/index.html'))
   }

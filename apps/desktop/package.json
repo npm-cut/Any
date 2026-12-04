@@ -31,8 +31,15 @@
   "build": {
     "appId": "com.tuapp.desktop",
     "productName": "Tu App",
-    "files": ["dist", "dist-electron"],
-    "directories": { "output": "release" },
-    "win": { "target": "nsis" }
+    "files": [
+      "dist",
+      "dist-electron"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    }
   }
 }
