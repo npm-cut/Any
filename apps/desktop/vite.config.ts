@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import electron from 'vite-plugin-electron'
 
 export default defineConfig({
+  // La app empaquetada carga index.html desde un archivo, asi que las rutas deben ser relativas
+  base: './',
   plugins: [
     react(),
     tailwindcss(),

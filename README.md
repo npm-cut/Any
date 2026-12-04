@@ -75,6 +75,17 @@ VITE_API_URL=https://tuapp-server.onrender.com
 Luego, para abrir solo la app (sin servidor local): `pnpm --filter desktop dev`.
 Para volver al servidor de tu PC, borra ese archivo y usa `pnpm dev`.
 
+## Instalar la app (Windows)
+
+Descarga el último `Tu-App-Setup-….exe` desde la sección **Releases** del repositorio (a la derecha en la página principal de GitHub) y ábrelo. No necesitas instalar nada más: el instalador trae todo y se conecta al servidor publicado.
+
+- La primera vez, Windows puede mostrar "Windows protegió su PC" porque la app no está firmada. Pulsa **Más información → Ejecutar de todas formas**.
+- La app se actualiza sola: al abrirla busca versiones nuevas, las baja en segundo plano y te pregunta si quieres reiniciar para instalarlas.
+
+## Publicar una versión nueva (para quien programa)
+
+Cada `git push` a `main` que cambie `apps/desktop`, `packages/shared` o `pnpm-lock.yaml` activa la acción **Publicar app** (`.github/workflows/release.yml`), que construye el instalador y lo publica como Release con versión `0.1.<número de ejecución>`. Unos minutos después, las apps instaladas se actualizan solas. Los cambios del servidor (`apps/server`) se despliegan aparte en Render, también al hacer push.
+
 ## Problemas conocidos
 
 - **"Electron failed to install correctly"**: la descarga de Electron quedó incompleta. Borra `node_modules\.pnpm\electron@*\node_modules\electron\dist`, descomprime a mano el zip que está en `%LOCALAPPDATA%\electron\Cache` dentro de `dist`, y crea `path.txt` con el texto `electron.exe`.

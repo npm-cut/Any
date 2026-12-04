@@ -10,19 +10,20 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tu-app/shared": "workspace:*",
-    "livekit-client": "^2.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "electron-updater": "^6.3.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
+    "@tu-app/shared": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",
     "electron": "^38.0.0",
     "electron-builder": "^26.0.0",
+    "livekit-client": "^2.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.6.0",
     "vite": "^7.0.0",
@@ -39,7 +40,22 @@
       "output": "release"
     },
     "win": {
-      "target": "nsis"
-    }
-  }
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "npm-cut",
+        "repo": "tu-app",
+        "releaseType": "release"
+      }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "artifactName": "Tu-App-Setup-${version}.${ext}"
+  },
+  "author": "npm-cut"
 }
