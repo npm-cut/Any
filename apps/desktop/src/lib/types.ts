@@ -5,7 +5,22 @@ export type User = {
   displayName: string
   bio: string
   avatarUrl: string | null
+  bannerUrl: string | null
   bannerColor: string
+  location: string | null
+  link: string | null
+  createdAt: string
+}
+
+export type PublicProfile = Omit<User, 'email'>
+
+export type ProfileResponse = {
+  user: PublicProfile
+  postCount: number
+  followerCount: number
+  followingCount: number
+  isFollowing: boolean
+  isMe: boolean
 }
 
 export type Room = {
@@ -25,3 +40,20 @@ export type ChatMessage = {
   createdAt: string
   sender: { id: string; username: string; displayName: string; avatarUrl: string | null }
 }
+
+export type Post = {
+  id: string
+  body: string
+  createdAt: string
+  author: { id: string; username: string; displayName: string; avatarUrl: string | null }
+  likeCount: number
+  replyCount: number
+  likedByMe: boolean
+}
+
+// Pantallas de la app
+export type View =
+  | { name: 'chat' }
+  | { name: 'feed' }
+  | { name: 'profile'; username: string }
+  | { name: 'edit' }

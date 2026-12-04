@@ -3,9 +3,9 @@
 const API = process.env.API_URL ?? 'http://localhost:3000'
 const WS = API.replace('http', 'ws')
 
-async function api(path, body, token) {
+async function api(path, body, token, method) {
   const res = await fetch(API + path, {
-    method: body ? 'POST' : 'GET',
+    method: method ?? (body ? 'POST' : 'GET'),
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -48,4 +48,33 @@ ws.close()
 const history = await api(`/rooms/${room.id}/messages`, undefined, token)
 if (history.length !== 1) throw new Error('El historial deberia tener 1 mensaje y tiene ' + history.length)
 console.log('5. Historial OK:', history.length, 'mensaje')
+
+// --- Etapa 2: perfiles, publicaciones, likes y seguidores ---
+const perfil = await api(`/users/${user.username}`, undefined, token)
+if (!perfil.isMe || perfil.postCount !== 0) throw new Error('Perfil propio inesperado: ' + JSON.stringify(perfil))
+console.log('6. Perfil OK:', perfil.user.displayName)
+
+const editado = await api('/me', { bio: 'Mi biografia', location: 'Chile', bannerColor: '#4682B4' }, token, 'PATCH')
+if (editado.bio !== 'Mi biografia') throw new Error('PATCH /me no guardo la biografia')
+console.log('7. Editar perfil OK')
+
+const post = await api('/posts', { body: 'Mi primera publicacion' }, token)
+const feed = await api('/posts', undefined, token)
+if (!feed.some((p) => p.id === post.id)) throw new Error('La publicacion no aparece en el muro')
+const propios = await api(`/users/${user.username}/posts`, undefined, token)
+if (propios.length !== 1) throw new Error('La publicacion no aparece en el perfil')
+console.log('8. Publicacion en el muro y en el perfil OK')
+
+const like1 = await api(`/posts/${post.id}/like`, {}, token)
+const like2 = await api(`/posts/${post.id}/like`, {}, token)
+if (!like1.liked || like1.likeCount !== 1 || like2.liked || like2.likeCount !== 0) throw new Error('El like no alterna bien')
+console.log('9. Like y quitar like OK')
+
+const otro = await api('/auth/register', {
+  email: `otro-${id}@example.com`, password: 'contrasena123', username: `otro_${id}`, displayName: 'Otro ' + id,
+})
+const seguir = await api(`/users/${user.username}/follow`, {}, otro.token)
+if (!seguir.following || seguir.followerCount !== 1) throw new Error('Seguir no funciono')
+console.log('10. Seguir OK')
+
 console.log('\nTodo funciona.')

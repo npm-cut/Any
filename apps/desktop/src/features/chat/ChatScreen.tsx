@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { avatarColor, initial } from '../../lib/avatar'
-import type { ChatMessage, Room, User } from '../../lib/types'
+import type { ChatMessage, Room, User, View } from '../../lib/types'
 import { useChatSocket } from './useChatSocket'
 
-type Props = { user: User; onLogout: () => void }
+type Props = { user: User; onLogout: () => void; go: (v: View) => void }
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
@@ -20,7 +20,7 @@ function Avatar({ id, name, size = 36 }: { id: string; name: string; size?: numb
   )
 }
 
-export default function ChatScreen({ user, onLogout }: Props) {
+export default function ChatScreen({ user, onLogout, go }: Props) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [messages, setMessages] = useState<Record<string, ChatMessage[]>>({})
@@ -167,12 +167,24 @@ export default function ChatScreen({ user, onLogout }: Props) {
           className={`h-2.5 w-2.5 flex-none rounded-full ${connected ? 'bg-[#7FC8A0]' : 'bg-peligro'}`}
         />
         <button
+          onClick={() => go({ name: 'feed' })}
+          className="h-10 cursor-pointer rounded-full border-0 bg-acero-700 px-4 text-sm font-semibold text-crema hover:brightness-110"
+        >
+          Publicaciones
+        </button>
+        <button
           onClick={onLogout}
           className="h-10 cursor-pointer rounded-full border-0 bg-acero-700 px-4 text-sm font-semibold text-crema hover:brightness-110"
         >
           Salir
         </button>
-        <Avatar id={user.id} name={user.displayName} size={44} />
+        <button
+          onClick={() => go({ name: 'profile', username: user.username })}
+          aria-label="Mi perfil"
+          className="cursor-pointer rounded-full border-0 bg-transparent p-0"
+        >
+          <Avatar id={user.id} name={user.displayName} size={44} />
+        </button>
       </header>
 
       {error && (

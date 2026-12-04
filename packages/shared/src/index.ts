@@ -19,7 +19,7 @@ export const profileUpdateSchema = z.object({
   username: z.string().min(3).max(24).optional(),
   bio: z.string().max(160).optional(),
   location: z.string().max(60).optional(),
-  link: z.string().url().optional(),
+  link: z.union([z.literal(''), z.string().url()]).optional(),
   bannerColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 })
 
