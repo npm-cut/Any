@@ -255,6 +255,9 @@ function Shell({ user, onUserChange, onLogout }: ShellProps) {
               inCall={call?.roomId === room.id}
               onCall={() => startCall(room.id, true)}
               onOptions={() => setSettingsOpen(true)}
+              onDelete={async (messageId) => {
+                await api(`/rooms/${room.id}/messages/${messageId}`, { method: 'DELETE' })
+              }}
             />
           )}
           {view.name === 'chat' && !room && (

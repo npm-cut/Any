@@ -352,4 +352,25 @@ export default async function roomRoutes(app: FastifyInstance) {
       return messages.reverse()
     },
   )
+
+  // Borrar un mensaje: lo puede borrar quien lo escribio o quien creo la sala
+  app.delete<{ Params: { id: string; messageId: string } }>(
+    '/rooms/:id/messages/:messageId',
+    { preHandler: requireAuth },
+    async (req, reply) => {
+      const msg = await prisma.message.findUnique({
+        where: { id: req.params.messageId },
+        include: { room: { select: { ownerId: true } } },
+      })
+      if (!msg || msg.roomId !== req.params.id)
+        return reply.code(404).send({ error: 'Mensaje no encontrado' })
+      if (msg.senderId !== req.user.sub && msg.room.ownerId !== req.user.sub)
+        return reply.code(403).send({ error: 'No puedes borrar este mensaje' })
+
+      await prisma.message.delete({ where: { id: msg.id } })
+      if (msg.mediaUrl) await removeFile(msg.mediaUrl).catch(() => undefined)
+      broadcast(msg.roomId, { type: 'message-deleted', roomId: msg.roomId, messageId: msg.id })
+      return { ok: true }
+    },
+  )
 }

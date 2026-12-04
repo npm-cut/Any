@@ -7,9 +7,10 @@ export type CallStarted = { roomId: string; by: { id: string; displayName: strin
 
 // Cambios en una sala: cambio de datos o de personas, expulsion/salida de alguien, o sala eliminada
 export type RoomEvent = {
-  type: 'room-changed' | 'room-deleted' | 'member-removed'
+  type: 'room-changed' | 'room-deleted' | 'member-removed' | 'message-deleted'
   roomId: string
   userId?: string
+  messageId?: string
 }
 
 export function useChatSocket(
@@ -49,6 +50,7 @@ export function useChatSocket(
           by?: CallStarted['by']
           userId?: string
           userIds?: string[]
+          messageId?: string
           online?: boolean
         }
         if (data.type === 'presence-list' && data.userIds) setOnline(new Set(data.userIds))
@@ -67,10 +69,16 @@ export function useChatSocket(
         if (
           (data.type === 'room-changed' ||
             data.type === 'room-deleted' ||
-            data.type === 'member-removed') &&
+            data.type === 'member-removed' ||
+            data.type === 'message-deleted') &&
           data.roomId
         )
-          onRoomRef.current?.({ type: data.type, roomId: data.roomId, userId: data.userId })
+          onRoomRef.current?.({
+            type: data.type,
+            roomId: data.roomId,
+            userId: data.userId,
+            messageId: data.messageId,
+          })
       }
       ws.onclose = () => {
         setConnected(false)

@@ -38,7 +38,18 @@ export function useChatStore(
       [addMessage],
     ),
     onCallStarted,
-    onRoomEvent,
+    (e) => {
+      if (e.type === 'message-deleted' && e.messageId) {
+        const gone = e.messageId
+        setMessages((prev) => {
+          const list = prev[e.roomId]
+          if (!list) return prev
+          return { ...prev, [e.roomId]: list.filter((m) => m.id !== gone) }
+        })
+        return
+      }
+      onRoomEvent?.(e)
+    },
   )
 
   // Historial: se pide una sola vez por sala y se mezcla con lo que llego en vivo

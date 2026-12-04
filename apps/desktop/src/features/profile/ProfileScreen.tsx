@@ -54,6 +54,16 @@ export default function ProfileScreen({ username, go }: Props) {
     }
   }
 
+  async function remove(post: Post) {
+    try {
+      await api(`/posts/${post.id}`, { method: 'DELETE' })
+      setPosts((prev) => prev.filter((p) => p.id !== post.id))
+      setData((d) => (d ? { ...d, postCount: Math.max(0, d.postCount - 1) } : d))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar')
+    }
+  }
+
   const u = data?.user
 
   return (
@@ -166,6 +176,7 @@ export default function ProfileScreen({ username, go }: Props) {
                 key={p.id}
                 post={p}
                 onLike={like}
+                onDelete={data?.isMe ? remove : undefined}
                 onOpenProfile={(name) => go({ name: 'profile', username: name })}
               />
             ))}

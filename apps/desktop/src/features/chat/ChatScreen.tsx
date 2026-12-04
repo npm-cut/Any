@@ -14,6 +14,7 @@ type Props = {
   inCall: boolean
   onCall: () => void
   onOptions: () => void
+  onDelete: (messageId: string) => Promise<void>
 }
 
 const time = (iso: string) =>
@@ -29,6 +30,7 @@ export default function ChatScreen({
   inCall,
   onCall,
   onOptions,
+  onDelete,
 }: Props) {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -36,6 +38,7 @@ export default function ChatScreen({
   const scrolled = useRef(false)
   const voice = useVoiceRecorder()
   const [sending, setSending] = useState(false)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
 
   useEffect(() => {
     loadHistory(room.id).catch((e: Error) => setError(e.message))
@@ -90,6 +93,34 @@ export default function ChatScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice.seconds, voice.recording])
 
+  // Quien escribio el mensaje o creo la sala puede borrarlo (pide confirmar con un segundo clic)
+  const deleteButton = (m: ChatMessage) => {
+    if (m.senderId !== user.id && room.ownerId !== user.id) return null
+    const sure = confirmId === m.id
+    return (
+      <button
+        type="button"
+        title={sure ? 'Confirmar' : 'Borrar mensaje'}
+        onClick={() => {
+          if (!sure) {
+            setConfirmId(m.id)
+            return
+          }
+          setConfirmId(null)
+          onDelete(m.id).catch((e: Error) => setError(e.message))
+        }}
+        onBlur={() => setConfirmId((c) => (c === m.id ? null : c))}
+        className={`cursor-pointer rounded-full border-0 px-2 py-0.5 text-xs ${
+          sure
+            ? 'bg-peligro font-bold text-crema'
+            : 'bg-transparent text-crema-2 opacity-0 hover:text-crema group-hover:opacity-100 focus:opacity-100'
+        }`}
+      >
+        {sure ? '¿Borrar?' : '🗑'}
+      </button>
+    )
+  }
+
   const body = (m: ChatMessage) =>
     m.type === 'VOICE' && m.mediaUrl ? (
       <VoicePlayer mediaKey={m.mediaUrl} durationS={m.durationS} />
@@ -142,10 +173,11 @@ export default function ChatScreen({
         )}
         {messages.map((m) =>
           m.senderId === user.id ? (
-            <div key={m.id} className="flex justify-end">
+            <div key={m.id} className="group flex justify-end">
               <div className="max-w-[78%] text-right">
-                <div className="mb-1 mr-1 text-[13px] font-semibold text-crema-2">
-                  Tú · {time(m.createdAt)}
+                <div className="mb-1 mr-1 flex items-center justify-end gap-2 text-[13px] font-semibold text-crema-2">
+                  {deleteButton(m)}
+                  <span>Tú · {time(m.createdAt)}</span>
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[20px_20px_6px_20px] bg-acero-600 px-4 py-3 text-left">
                   {body(m)}
@@ -153,11 +185,14 @@ export default function ChatScreen({
               </div>
             </div>
           ) : (
-            <div key={m.id} className="flex max-w-[78%] items-end gap-3">
+            <div key={m.id} className="group flex max-w-[78%] items-end gap-3">
               <Avatar id={m.sender.id} name={m.sender.displayName} src={m.sender.avatarUrl} />
               <div>
-                <div className="mb-1 ml-1 text-[13px] font-semibold text-crema-2">
-                  {m.sender.displayName} · {time(m.createdAt)}
+                <div className="mb-1 ml-1 flex items-center gap-2 text-[13px] font-semibold text-crema-2">
+                  <span>
+                    {m.sender.displayName} · {time(m.createdAt)}
+                  </span>
+                  {deleteButton(m)}
                 </div>
                 <div className="whitespace-pre-wrap break-words rounded-[6px_20px_20px_20px] bg-acero-700 px-4 py-3">
                   {body(m)}

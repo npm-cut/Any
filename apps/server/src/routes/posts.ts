@@ -118,4 +118,21 @@ export default async function postRoutes(app: FastifyInstance) {
       return { liked: !existing, likeCount }
     },
   )
+
+  // Borrar una publicacion propia (sus "me gusta" se borran con ella y las respuestas quedan sueltas)
+  app.delete<{ Params: { id: string } }>(
+    '/posts/:id',
+    { preHandler: requireAuth },
+    async (req, reply) => {
+      const post = await prisma.post.findUnique({
+        where: { id: req.params.id },
+        select: { id: true, authorId: true },
+      })
+      if (!post) return reply.code(404).send({ error: 'Publicacion no encontrada' })
+      if (post.authorId !== req.user.sub)
+        return reply.code(403).send({ error: 'Solo puedes borrar tus publicaciones' })
+      await prisma.post.delete({ where: { id: post.id } })
+      return { ok: true }
+    },
+  )
 }

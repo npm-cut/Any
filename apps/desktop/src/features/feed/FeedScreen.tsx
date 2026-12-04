@@ -71,6 +71,16 @@ export default function FeedScreen({ user, go }: Props) {
     }
   }
 
+  async function remove(post: Post) {
+    try {
+      await api(`/posts/${post.id}`, { method: 'DELETE' })
+      setPosts((prev) => prev.filter((p) => p.id !== post.id))
+      setMe((m) => (m ? { ...m, postCount: Math.max(0, m.postCount - 1) } : m))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar')
+    }
+  }
+
   const left = MAX - draft.length
 
   const tabClass = (t: Tab) =>
@@ -133,6 +143,7 @@ export default function FeedScreen({ user, go }: Props) {
               key={p.id}
               post={p}
               onLike={like}
+              onDelete={p.author.id === user.id ? remove : undefined}
               onOpenProfile={(username) => go({ name: 'profile', username })}
             />
           ))}
